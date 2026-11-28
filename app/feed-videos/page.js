@@ -1573,6 +1573,9 @@ export default function FeedVideos() {
     { id: "ia", texto: "IA", href: "/IA" },
     { id: "feed", texto: "📰 Feed", href: "/imagens" },
     { id: "perfil", texto: "👤 Perfil", href: "/perfil" },
+    
+{ id: "mensagens", texto: "💬 Mensagens", href: "/mensagens" },
+
     {
       id: "privacidade",
       texto: "🔒 Política de Privacidade",

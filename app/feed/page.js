@@ -461,6 +461,28 @@ useEffect(() => {
         >
           👤 Perfil
         </div>
+        
+{/* MENSAGENS PRIVADAS */}
+<div
+  style={{
+    ...styles.sidebarItem,
+    ...(hoverItem === "mensagens" &&
+      styles.sidebarItemHover),
+  }}
+  onMouseEnter={() => setHoverItem("mensagens")}
+  onMouseLeave={() => setHoverItem("")}
+  onClick={() => router.push("/mensagens")}
+  role="link"
+  tabIndex={0}
+  onKeyDown={(evento) => {
+    if (evento.key === "Enter" || evento.key === " ") {
+      evento.preventDefault();
+      router.push("/mensagens");
+    }
+  }}
+>
+  💬 Mensagens
+</div>
 
         <div
           style={{

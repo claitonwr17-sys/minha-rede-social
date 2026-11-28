@@ -1928,6 +1928,13 @@ async function buscarTotalAmigos(usuarioId) {
       texto: "🎬 Feed de vídeos",
       rota: "/feed-videos",
     },
+
+{
+  id: "mensagens",
+  texto: "💬 Mensagens",
+  rota: "/mensagens",
+},
+
     {
       id: "privacidade",
       texto: "🔒 Política de Privacidade",

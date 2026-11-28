@@ -99,6 +99,22 @@ export default function IA() {
           >
             👤 Perfil
           </div>
+          
+{/* MENSAGENS PRIVADAS */}
+<div
+  style={menuItem}
+  onClick={() => router.push("/mensagens")}
+  role="link"
+  tabIndex={0}
+  onKeyDown={(evento) => {
+    if (evento.key === "Enter" || evento.key === " ") {
+      evento.preventDefault();
+      router.push("/mensagens");
+    }
+  }}
+>
+  💬 Mensagens
+</div>
 
           <div
             style={menuItem}
