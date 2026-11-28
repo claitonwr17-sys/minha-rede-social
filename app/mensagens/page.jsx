@@ -1,4 +1,3 @@
-
 "use client";
 
 import "@fontsource/inter";
@@ -81,6 +80,15 @@ export default function PaginaMensagens() {
     useState(false);
 
   const areaPesquisaRef = useRef(null);
+
+  // Somente mensagens enviadas nesta sessão; histórico virá de um endpoint próprio.
+  const [destinatario, setDestinatario] = useState(null);
+  const [conversas, setConversas] = useState([]);
+  const [mensagensLocais, setMensagensLocais] = useState({});
+  const [textoMensagem, setTextoMensagem] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [erroEnvio, setErroEnvio] = useState("");
+  const [avisoEnvio, setAvisoEnvio] = useState("");
 
   // Verifica se existe uma sessão de login.
   useEffect(() => {
@@ -197,6 +205,99 @@ export default function PaginaMensagens() {
     };
   }, []);
 
+  function selecionarDestinatario(usuario) {
+    // Na API de pesquisa, users_id representa o ID da tabela users.
+    const id = Number(usuario.users_id);
+    if (!Number.isInteger(id) || id <= 0) {
+      setErroPesquisa("Não foi possível identificar este usuário.");
+      return;
+    }
+
+    const escolhido = {
+      users_id: id,
+      nome: usuario.nome || "Usuário",
+      username: usuario.username || usuario["nome de usuário"] || "",
+      foto_perfil: usuario.foto_perfil || "",
+    };
+
+    setDestinatario(escolhido);
+    setConversas((atual) => [
+      escolhido,
+      ...atual.filter((item) => item.users_id !== id),
+    ]);
+    setBusca("");
+    setMostrarResultados(false);
+    setErroEnvio("");
+    setAvisoEnvio("");
+    setTextoMensagem("");
+  }
+
+  async function enviarMensagem(evento) {
+    evento.preventDefault();
+    if (enviando || !destinatario) return;
+
+    const conteudo = textoMensagem.trim();
+    if (!conteudo) {
+      setErroEnvio("Digite uma mensagem antes de enviar.");
+      return;
+    }
+
+    const token = localStorage.getItem("token");
+    if (!token) {
+      router.replace("/");
+      return;
+    }
+
+    setEnviando(true);
+    setErroEnvio("");
+    setAvisoEnvio("");
+
+    try {
+      const resposta = await fetch(`${XANO_BASE}/enviar_mensagem_privada`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          destinatario_id: destinatario.users_id,
+          conteudo,
+        }),
+      });
+
+      const dados = await resposta.json().catch(() => null);
+      if (!resposta.ok) {
+        const detalhe =
+          typeof dados?.message === "string"
+            ? dados.message
+            : typeof dados?.error === "string"
+              ? dados.error
+              : "Não foi possível enviar a mensagem.";
+        throw new Error(detalhe);
+      }
+
+      const id = destinatario.users_id;
+      setMensagensLocais((atual) => ({
+        ...atual,
+        [id]: [
+          ...(atual[id] || []),
+          {
+            id: dados?.id ?? `sessao-${Date.now()}`,
+            conteudo: dados?.conteudo ?? conteudo,
+          },
+        ],
+      }));
+      setTextoMensagem("");
+      setAvisoEnvio("Mensagem enviada com sucesso.");
+    } catch (erro) {
+      console.error("Erro ao enviar mensagem:", erro);
+      setErroEnvio(erro.message || "Falha ao enviar a mensagem.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
   // Botão de sair.
   function logout() {
     localStorage.removeItem("token");
@@ -282,13 +383,7 @@ export default function PaginaMensagens() {
                     }
                     type="button"
                     style={styles.usuarioResultado}
-                    onClick={() => {
-                      router.push(
-                        `/perfil?users_id=${encodeURIComponent(
-                          usuario.users_id
-                        )}`
-                      );
-                    }}
+                    onClick={() => selecionarDestinatario(usuario)}
                   >
                     {obterUrlImagem(
                       usuario.foto_perfil
@@ -400,31 +495,111 @@ export default function PaginaMensagens() {
                 Conversas
               </h2>
 
-              <div style={styles.estadoVazioLista}>
-                Suas conversas aparecerão aqui.
-              </div>
+              {conversas.length === 0 ? (
+                <div style={styles.estadoVazioLista}>
+                  Pesquise um amigo pelo nome na barra superior e selecione-o para começar.
+                </div>
+              ) : (
+                conversas.map((contato) => (
+                  <button
+                    key={contato.users_id}
+                    type="button"
+                    onClick={() => {
+                      setDestinatario(contato);
+                      setErroEnvio("");
+                      setAvisoEnvio("");
+                      setTextoMensagem("");
+                    }}
+                    style={{
+                      ...styles.contatoBotao,
+                      ...(destinatario?.users_id === contato.users_id
+                        ? styles.contatoAtivo
+                        : {}),
+                    }}
+                  >
+                    {obterUrlImagem(contato.foto_perfil) ? (
+                      <img
+                        src={obterUrlImagem(contato.foto_perfil)}
+                        alt=""
+                        style={styles.fotoUsuario}
+                      />
+                    ) : (
+                      <div style={styles.fotoVazia}>👤</div>
+                    )}
+                    <span style={styles.dadosUsuario}>
+                      <strong>{contato.nome}</strong>
+                      <small style={styles.username}>
+                        {contato.username ? `@${contato.username}` : "Contato"}
+                      </small>
+                    </span>
+                  </button>
+                ))
+              )}
             </section>
 
             {/* JANELA DE CONVERSA */}
             <section style={styles.areaConversa}>
-              <div style={styles.iconeMensagem}>
-                💬
-              </div>
-
-              <h2 style={styles.tituloConversa}>
-                Bem-vindo às mensagens!
-              </h2>
-
-              <p style={styles.textoConversa}>
-                Aqui você poderá enviar e receber
-                mensagens privadas dos seus amigos
-                no Conrad AI.
-              </p>
-
-              <p style={styles.avisoDesenvolvimento}>
-                O sistema de mensagens será conectado
-                ao Xano nas próximas etapas.
-              </p>
+              {!destinatario ? (
+                <div style={styles.conversaVazia}>
+                  <div style={styles.iconeMensagem}>💬</div>
+                  <h2 style={styles.tituloConversa}>Bem-vindo às mensagens!</h2>
+                  <p style={styles.textoConversa}>
+                    Pesquise um usuário na barra superior e selecione-o para enviar
+                    sua primeira mensagem privada.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div style={styles.cabecalhoConversa}>
+                    <strong>{destinatario.nome}</strong>
+                    <span style={styles.username}>
+                      {destinatario.username ? `@${destinatario.username}` : "Mensagem privada"}
+                    </span>
+                  </div>
+                  <div style={styles.corpoConversa}>
+                    {(mensagensLocais[destinatario.users_id] || []).length === 0 ? (
+                      <p style={styles.avisoSemHistorico}>
+                        Nenhuma mensagem enviada nesta sessão. Digite abaixo para começar.
+                      </p>
+                    ) : (
+                      (mensagensLocais[destinatario.users_id] || []).map((msg) => (
+                        <div key={msg.id} style={styles.bolhaMensagem}>
+                          {msg.conteudo}
+                        </div>
+                      ))
+                    )}
+                    <p style={styles.avisoSemHistorico}>
+                      O histórico de mensagens recebidas e anteriores ainda não está disponível.
+                    </p>
+                  </div>
+                  <form onSubmit={enviarMensagem} style={styles.formularioMensagem}>
+                    {erroEnvio && <p role="alert" style={styles.erroEnvio}>{erroEnvio}</p>}
+                    {avisoEnvio && <p role="status" style={styles.sucessoEnvio}>{avisoEnvio}</p>}
+                    <div style={styles.linhaEnvio}>
+                      <input
+                        type="text"
+                        value={textoMensagem}
+                        onChange={(evento) => {
+                          setTextoMensagem(evento.target.value);
+                          setErroEnvio("");
+                          setAvisoEnvio("");
+                        }}
+                        placeholder="Digite sua mensagem..."
+                        aria-label="Mensagem privada"
+                        style={styles.campoMensagem}
+                        disabled={enviando}
+                      />
+                      <button
+                        type="submit"
+                        style={styles.botaoEnviar}
+                        disabled={enviando || !textoMensagem.trim()}
+                      >
+                        {enviando ? "Enviando..." : "Enviar"}
+                      </button>
+                    </div>
+                  </form>
+                </>
+              )}
             </section>
           </div>
         </div>
@@ -694,10 +869,8 @@ const styles = {
   areaConversa: {
     display: "flex",
     flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    textAlign: "center",
-    padding: 32,
+    minWidth: 0,
+    minHeight: 470,
   },
 
   iconeMensagem: {
@@ -717,6 +890,100 @@ const styles = {
     maxWidth: 350,
   },
 
+  contatoBotao: {
+    display: "flex",
+    alignItems: "center",
+    gap: 12,
+    width: "100%",
+    padding: "12px 8px",
+    border: "none",
+    borderRadius: 10,
+    backgroundColor: "transparent",
+    textAlign: "left",
+    cursor: "pointer",
+    marginBottom: 8,
+  },
+  contatoAtivo: {
+    backgroundColor: "#e7f3ff",
+  },
+  conversaVazia: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    textAlign: "center",
+    flex: 1,
+    padding: 32,
+  },
+  cabecalhoConversa: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 5,
+    padding: "16px 20px",
+    borderBottom: "1px solid #eee",
+  },
+  corpoConversa: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-end",
+    gap: 12,
+    flex: 1,
+    padding: 20,
+    minHeight: 240,
+    overflowY: "auto",
+  },
+  bolhaMensagem: {
+    backgroundColor: "#e7f3ff",
+    borderRadius: 16,
+    padding: "10px 14px",
+    maxWidth: "85%",
+    textAlign: "left",
+    overflowWrap: "anywhere",
+    fontSize: 14,
+  },
+  avisoSemHistorico: {
+    alignSelf: "center",
+    textAlign: "center",
+    color: "#777",
+    fontSize: 12,
+    lineHeight: 1.5,
+  },
+  formularioMensagem: {
+    padding: 16,
+    borderTop: "1px solid #eee",
+  },
+  linhaEnvio: {
+    display: "flex",
+    gap: 10,
+  },
+  campoMensagem: {
+    flex: 1,
+    minWidth: 0,
+    border: "1px solid #ddd",
+    borderRadius: 10,
+    padding: 12,
+    fontFamily: "inherit",
+    fontSize: 14,
+  },
+  botaoEnviar: {
+    backgroundColor: "#1877f2",
+    color: "#fff",
+    border: "none",
+    borderRadius: 10,
+    padding: "0 16px",
+    fontWeight: 600,
+    cursor: "pointer",
+  },
+  erroEnvio: {
+    color: "#b42318",
+    fontSize: 13,
+    margin: "0 0 10px",
+  },
+  sucessoEnvio: {
+    color: "#177245",
+    fontSize: 13,
+    margin: "0 0 10px",
+  },
   avisoDesenvolvimento: {
     fontSize: 13,
     color: "#777",
