@@ -1028,8 +1028,10 @@ function SolicitacoesRecebidasPerfil() {
   );
 }
 
+
 function ListaAmigosPerfil({ usuarioId }) {
   const [amigos, setAmigos] = useState([]);
+  const [perfisAmigos, setPerfisAmigos] = useState({});
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [tentativa, setTentativa] = useState(0);
@@ -1041,6 +1043,8 @@ function ListaAmigosPerfil({ usuarioId }) {
       try {
         setCarregando(true);
         setErro("");
+        setAmigos([]);
+        setPerfisAmigos({});
 
         const token = localStorage.getItem("token");
 
@@ -1077,7 +1081,6 @@ function ListaAmigosPerfil({ usuarioId }) {
           throw new Error("O Xano não retornou uma lista válida.");
         }
 
-        // Aceita tanto [17] quanto [[17]].
         const ids = [
           ...new Set(
             dados
@@ -1088,6 +1091,57 @@ function ListaAmigosPerfil({ usuarioId }) {
         ];
 
         setAmigos(ids);
+        setCarregando(false);
+
+        // Buscar nome, foto e username de cada amigo
+        for (const amigoId of ids) {
+          if (controller.signal.aborted) return;
+
+          try {
+            const respostaPerfil = await fetch(
+              `${XANO_BASE}/perfil_publico?users_id=${encodeURIComponent(amigoId)}`,
+              {
+                method: "GET",
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                  Accept: "application/json",
+                },
+                signal: controller.signal,
+                cache: "no-store",
+              }
+            );
+
+            if (!respostaPerfil.ok) {
+              console.warn(
+                `Não foi possível carregar o amigo ${amigoId}.`
+              );
+              continue;
+            }
+
+            const dadosPerfil = await respostaPerfil.json();
+
+            if (controller.signal.aborted) return;
+
+            const amigo = dadosPerfil?.perfil;
+
+            if (
+              amigo &&
+              Number(amigo.users_id) === amigoId
+            ) {
+              setPerfisAmigos((atual) => ({
+                ...atual,
+                [amigoId]: amigo,
+              }));
+            }
+          } catch (erroPerfil) {
+            if (controller.signal.aborted) return;
+
+            console.warn(
+              `Erro ao consultar amigo ${amigoId}:`,
+              erroPerfil
+            );
+          }
+        }
       } catch (error) {
         if (controller.signal.aborted) return;
 
@@ -1111,38 +1165,104 @@ function ListaAmigosPerfil({ usuarioId }) {
 
   return (
     <div style={{ padding: "16px 0" }}>
-      {carregando ? (
-        <p>Carregando amigos...</p>
-      ) : (
-        <>
-          {!erro && amigos.length === 0 && (
-            <p style={{ color: "#666" }}>Nenhum amigo encontrado.</p>
-          )}
+      {carregando && <p>Carregando amigos...</p>}
 
-          {amigos.map((amigoId) => (
-            <a
-              key={amigoId}
-              href={`/perfil?users_id=${amigoId}`}
-              style={{
-                display: "block",
-                padding: "12px 0",
-                color: "#222",
-                textDecoration: "none",
-                borderBottom: "1px solid #eee",
-              }}
-            >
-              👤 Usuário #{amigoId}
-            </a>
-          ))}
-        </>
+      {!carregando && !erro && amigos.length === 0 && (
+        <p style={{ color: "#666" }}>
+          Nenhum amigo encontrado.
+        </p>
       )}
+
+      {amigos.map((amigoId) => {
+        const amigo = perfisAmigos[amigoId];
+
+        const nome =
+          amigo?.nome || `Usuário #${amigoId}`;
+
+        const username =
+          amigo?.username ||
+          amigo?.nome_de_usuario ||
+          amigo?.["nome de usuário"];
+
+        const foto = obterUrlImagem(amigo?.foto_perfil);
+
+        return (
+          <a
+            key={amigoId}
+            href={`/perfil?users_id=${amigoId}`}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 14,
+              padding: "14px 0",
+              color: "#222",
+              textDecoration: "none",
+              borderBottom: "1px solid #eee",
+            }}
+          >
+            {foto ? (
+              <img
+                src={foto}
+                alt={`Foto de ${nome}`}
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: "50%",
+                  objectFit: "cover",
+                }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: "50%",
+                  background: "#eee",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 24,
+                }}
+              >
+                👤
+              </div>
+            )}
+
+            <div>
+              <div
+                style={{
+                  fontWeight: 600,
+                  fontSize: 16,
+                }}
+              >
+                {nome}
+              </div>
+
+              {username && (
+                <div
+                  style={{
+                    color: "#666",
+                    fontSize: 14,
+                    marginTop: 4,
+                  }}
+                >
+                  @{username}
+                </div>
+              )}
+            </div>
+          </a>
+        );
+      })}
 
       {erro && (
         <div style={{ color: "#b42318" }}>
           <p>{erro}</p>
+
           <button
             type="button"
-            onClick={() => setTentativa((atual) => atual + 1)}
+            onClick={() =>
+              setTentativa((atual) => atual + 1)
+            }
             style={{
               padding: "8px 12px",
               borderRadius: 8,
@@ -1158,6 +1278,7 @@ function ListaAmigosPerfil({ usuarioId }) {
     </div>
   );
 }
+
 
 export default function Perfil() {
   const router = useRouter();
