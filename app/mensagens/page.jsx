@@ -81,7 +81,7 @@ export default function PaginaMensagens() {
 
   const areaPesquisaRef = useRef(null);
 
-  // Histórico por contato, com atualização manual e após o envio.
+  // Histórico por contato, com atualização automática, manual e após o envio.
   const [destinatario, setDestinatario] = useState(null);
   const [conversas, setConversas] = useState([]);
   const [carregandoConversas, setCarregandoConversas] = useState(true);
@@ -115,6 +115,15 @@ export default function PaginaMensagens() {
   useEffect(() => {
     if (!autenticado) return;
     const controller = new AbortController();
+    let timer;
+    let atraso = 45000;
+    let falhas = 0;
+    function agendar() {
+      if (!controller.signal.aborted) timer = setTimeout(() => {
+        if (document.hidden) agendar();
+        else carregarConversas();
+      }, atraso);
+    }
     setCarregandoConversas(true);
     setErroConversas("");
 
@@ -129,6 +138,7 @@ export default function PaginaMensagens() {
           cache: "no-store",
         });
         if (!resposta.ok) {
+          if (resposta.status === 429) atraso = 120000;
           throw new Error(resposta.status === 429
             ? "Limite temporário do Xano. Tente novamente mais tarde."
             : `Não foi possível carregar as conversas (${resposta.status}).`);
@@ -144,20 +154,33 @@ export default function PaginaMensagens() {
             return true;
           })
           .sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0));
-        setConversas((atual) => [...lista, ...atual.filter((item) => !ids.has(item.users_id))]);
+        falhas = 0;
+        atraso = 45000;
+        setErroConversas("");
+        setConversas((atual) => {
+          const nova = [...lista, ...atual.filter((item) => !ids.has(item.users_id))];
+          return JSON.stringify(atual) === JSON.stringify(nova) ? atual : nova;
+        });
         // Abre a conversa mais recente apenas se nenhum contato foi escolhido.
         if (contatoAtualRef.current === null && lista.length > 0) {
           contatoAtualRef.current = lista[0].users_id;
           setDestinatario(lista[0]);
         }
       } catch (erro) {
-        if (!controller.signal.aborted) setErroConversas(erro.message || "Falha ao carregar conversas.");
+        if (!controller.signal.aborted) {
+          falhas += 1;
+          atraso = Math.max(atraso, Math.min(300000, 45000 * 2 ** Math.min(falhas, 3)));
+          setErroConversas(erro.message || "Falha ao carregar conversas.");
+        }
       } finally {
-        if (!controller.signal.aborted) setCarregandoConversas(false);
+        if (!controller.signal.aborted) {
+          setCarregandoConversas(false);
+          agendar();
+        }
       }
     }
     carregarConversas();
-    return () => controller.abort();
+    return () => { clearTimeout(timer); controller.abort(); };
   }, [autenticado, recarregarConversas, router]);
 
   // Pesquisa de usuários.
@@ -266,6 +289,15 @@ export default function PaginaMensagens() {
   useEffect(() => {
     if (!autenticado || !contatoId) return;
     const controller = new AbortController();
+    let timer;
+    let atraso = 20000;
+    let falhas = 0;
+    function agendar() {
+      if (!controller.signal.aborted) timer = setTimeout(() => {
+        if (document.hidden) agendar();
+        else carregarHistorico();
+      }, atraso);
+    }
     setConsulta({ id: contatoId, carregando: true, erro: "" });
 
     async function carregarHistorico() {
@@ -281,6 +313,7 @@ export default function PaginaMensagens() {
           cache: "no-store",
         });
         if (!resposta.ok) {
+          if (resposta.status === 429) atraso = 120000;
           throw new Error(resposta.status === 429
             ? "Limite temporário do Xano. Tente atualizar mais tarde."
             : `Não foi possível carregar o histórico (${resposta.status}).`);
@@ -288,15 +321,22 @@ export default function PaginaMensagens() {
         const dados = await resposta.json();
         if (!Array.isArray(dados)) throw new Error("Resposta inesperada do histórico.");
         if (controller.signal.aborted) return;
-        setHistorico((atual) => ({ ...atual, [contatoId]: dados }));
+        falhas = 0;
+        atraso = 20000;
+        setHistorico((atual) => JSON.stringify(atual[contatoId]) === JSON.stringify(dados)
+          ? atual : { ...atual, [contatoId]: dados });
         setConsulta({ id: contatoId, carregando: false, erro: "" });
       } catch (erro) {
         if (controller.signal.aborted) return;
+        falhas += 1;
+        atraso = Math.max(atraso, Math.min(300000, 20000 * 2 ** Math.min(falhas, 4)));
         setConsulta({ id: contatoId, carregando: false, erro: erro.message || "Falha ao carregar mensagens." });
+      } finally {
+        agendar();
       }
     }
     carregarHistorico();
-    return () => controller.abort();
+    return () => { clearTimeout(timer); controller.abort(); };
   }, [autenticado, contatoId, recarregar, router]);
 
   useEffect(() => {
