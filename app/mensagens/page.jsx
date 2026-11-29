@@ -81,10 +81,16 @@ export default function PaginaMensagens() {
 
   const areaPesquisaRef = useRef(null);
 
-  // Somente mensagens enviadas nesta sessão; histórico virá de um endpoint próprio.
+  // Histórico por contato, com atualização manual e após o envio.
   const [destinatario, setDestinatario] = useState(null);
   const [conversas, setConversas] = useState([]);
-  const [mensagensLocais, setMensagensLocais] = useState({});
+  const [historico, setHistorico] = useState({});
+  const [consulta, setConsulta] = useState({ id: null, carregando: false, erro: "" });
+  const [recarregar, setRecarregar] = useState(0);
+  const contatoId = destinatario?.users_id;
+  const contatoAtualRef = useRef(null);
+  const corpoConversaRef = useRef(null);
+  const mensagens = historico[contatoId] || [];
   const [textoMensagem, setTextoMensagem] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erroEnvio, setErroEnvio] = useState("");
@@ -205,6 +211,47 @@ export default function PaginaMensagens() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!autenticado || !contatoId) return;
+    const controller = new AbortController();
+    setConsulta({ id: contatoId, carregando: true, erro: "" });
+
+    async function carregarHistorico() {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) { router.replace("/"); return; }
+        const url = new URL(`${XANO_BASE}/listar_mensagens_privadas`);
+        url.searchParams.set("outro_usuario_id", String(contatoId));
+        const resposta = await fetch(url.toString(), {
+          method: "GET",
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (!resposta.ok) {
+          throw new Error(resposta.status === 429
+            ? "Limite temporário do Xano. Tente atualizar mais tarde."
+            : `Não foi possível carregar o histórico (${resposta.status}).`);
+        }
+        const dados = await resposta.json();
+        if (!Array.isArray(dados)) throw new Error("Resposta inesperada do histórico.");
+        if (controller.signal.aborted) return;
+        setHistorico((atual) => ({ ...atual, [contatoId]: dados }));
+        setConsulta({ id: contatoId, carregando: false, erro: "" });
+      } catch (erro) {
+        if (controller.signal.aborted) return;
+        setConsulta({ id: contatoId, carregando: false, erro: erro.message || "Falha ao carregar mensagens." });
+      }
+    }
+    carregarHistorico();
+    return () => controller.abort();
+  }, [autenticado, contatoId, recarregar, router]);
+
+  useEffect(() => {
+    const corpo = corpoConversaRef.current;
+    if (corpo) corpo.scrollTop = corpo.scrollHeight;
+  }, [historico, contatoId]);
+
   function selecionarDestinatario(usuario) {
     // Na API de pesquisa, users_id representa o ID da tabela users.
     const id = Number(usuario.users_id);
@@ -220,7 +267,10 @@ export default function PaginaMensagens() {
       foto_perfil: usuario.foto_perfil || "",
     };
 
+    if (enviando) return;
+    contatoAtualRef.current = id;
     setDestinatario(escolhido);
+    setRecarregar((valor) => valor + 1);
     setConversas((atual) => [
       escolhido,
       ...atual.filter((item) => item.users_id !== id),
@@ -278,16 +328,17 @@ export default function PaginaMensagens() {
       }
 
       const id = destinatario.users_id;
-      setMensagensLocais((atual) => ({
-        ...atual,
-        [id]: [
-          ...(atual[id] || []),
-          {
-            id: dados?.id ?? `sessao-${Date.now()}`,
-            conteudo: dados?.conteudo ?? conteudo,
-          },
-        ],
-      }));
+      if (dados?.id != null) {
+        setHistorico((atual) => ({
+          ...atual,
+          [id]: [...(atual[id] || []).filter((msg) => String(msg.id) !== String(dados.id)), {
+            ...dados,
+            destinatario_id: id,
+            conteudo: dados.conteudo ?? conteudo,
+          }],
+        }));
+      }
+      if (contatoAtualRef.current === id) setRecarregar((valor) => valor + 1);
       setTextoMensagem("");
       setAvisoEnvio("Mensagem enviada com sucesso.");
     } catch (erro) {
@@ -505,10 +556,7 @@ export default function PaginaMensagens() {
                     key={contato.users_id}
                     type="button"
                     onClick={() => {
-                      setDestinatario(contato);
-                      setErroEnvio("");
-                      setAvisoEnvio("");
-                      setTextoMensagem("");
+                      selecionarDestinatario(contato);
                     }}
                     style={{
                       ...styles.contatoBotao,
@@ -555,22 +603,31 @@ export default function PaginaMensagens() {
                     <span style={styles.username}>
                       {destinatario.username ? `@${destinatario.username}` : "Mensagem privada"}
                     </span>
+                    <button type="button" style={styles.atualizarHistorico}
+                      disabled={consulta.carregando || enviando}
+                      onClick={() => setRecarregar((valor) => valor + 1)}>
+                      Atualizar mensagens
+                    </button>
                   </div>
-                  <div style={styles.corpoConversa}>
-                    {(mensagensLocais[destinatario.users_id] || []).length === 0 ? (
-                      <p style={styles.avisoSemHistorico}>
-                        Nenhuma mensagem enviada nesta sessão. Digite abaixo para começar.
-                      </p>
-                    ) : (
-                      (mensagensLocais[destinatario.users_id] || []).map((msg) => (
-                        <div key={msg.id} style={styles.bolhaMensagem}>
+                  <div ref={corpoConversaRef} style={styles.corpoConversa}>
+                    {consulta.id === contatoId && consulta.erro && (
+                      <p role="alert" style={styles.erroEnvio}>{consulta.erro}</p>
+                    )}
+                    {(consulta.id !== contatoId || consulta.carregando) && (
+                      <p style={styles.avisoSemHistorico}>Carregando mensagens...</p>
+                    )}
+                    {consulta.id === contatoId && !consulta.carregando && !consulta.erro && mensagens.length === 0 && (
+                      <p style={styles.avisoSemHistorico}>Nenhuma mensagem nesta conversa. Digite abaixo para começar.</p>
+                    )}
+                    {mensagens.map((msg) => {
+                      // A API só retorna mensagens entre o usuário autenticado e o contato.
+                      const enviada = Number(msg.destinatario_id) === contatoId;
+                      return (
+                        <div key={msg.id} style={{ ...styles.bolhaMensagem, ...(enviada ? {} : styles.bolhaRecebida) }}>
                           {msg.conteudo}
                         </div>
-                      ))
-                    )}
-                    <p style={styles.avisoSemHistorico}>
-                      O histórico de mensagens recebidas e anteriores ainda não está disponível.
-                    </p>
+                      );
+                    })}
                   </div>
                   <form onSubmit={enviarMensagem} style={styles.formularioMensagem}>
                     {erroEnvio && <p role="alert" style={styles.erroEnvio}>{erroEnvio}</p>}
@@ -930,6 +987,7 @@ const styles = {
     flex: 1,
     padding: 20,
     minHeight: 240,
+    maxHeight: 420,
     overflowY: "auto",
   },
   bolhaMensagem: {
@@ -940,6 +998,19 @@ const styles = {
     textAlign: "left",
     overflowWrap: "anywhere",
     fontSize: 14,
+  },
+  bolhaRecebida: {
+    alignSelf: "flex-start",
+    backgroundColor: "#f0f2f5",
+  },
+  atualizarHistorico: {
+    alignSelf: "flex-start",
+    border: "none",
+    background: "transparent",
+    color: "#1877f2",
+    fontSize: 13,
+    cursor: "pointer",
+    padding: "4px 0",
   },
   avisoSemHistorico: {
     alignSelf: "center",
