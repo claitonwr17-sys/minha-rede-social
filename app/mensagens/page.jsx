@@ -84,6 +84,9 @@ export default function PaginaMensagens() {
   // Histórico por contato, com atualização manual e após o envio.
   const [destinatario, setDestinatario] = useState(null);
   const [conversas, setConversas] = useState([]);
+  const [carregandoConversas, setCarregandoConversas] = useState(true);
+  const [erroConversas, setErroConversas] = useState("");
+  const [recarregarConversas, setRecarregarConversas] = useState(0);
   const [historico, setHistorico] = useState({});
   const [consulta, setConsulta] = useState({ id: null, carregando: false, erro: "" });
   const [recarregar, setRecarregar] = useState(0);
@@ -107,6 +110,55 @@ export default function PaginaMensagens() {
 
     setAutenticado(true);
   }, [router]);
+
+  // Carrega as conversas existentes sem exigir pesquisa de contatos.
+  useEffect(() => {
+    if (!autenticado) return;
+    const controller = new AbortController();
+    setCarregandoConversas(true);
+    setErroConversas("");
+
+    async function carregarConversas() {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) { router.replace("/"); return; }
+        const resposta = await fetch(`${XANO_BASE}/listar_conversas_privadas`, {
+          method: "GET",
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (!resposta.ok) {
+          throw new Error(resposta.status === 429
+            ? "Limite temporário do Xano. Tente novamente mais tarde."
+            : `Não foi possível carregar as conversas (${resposta.status}).`);
+        }
+        const dados = await resposta.json();
+        if (!Array.isArray(dados)) throw new Error("Resposta inesperada das conversas.");
+        if (controller.signal.aborted) return;
+        const ids = new Set();
+        const lista = dados.map((item) => ({ ...item, users_id: Number(item.users_id) }))
+          .filter((item) => {
+            if (!Number.isInteger(item.users_id) || item.users_id <= 0 || ids.has(item.users_id)) return false;
+            ids.add(item.users_id);
+            return true;
+          })
+          .sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0));
+        setConversas((atual) => [...lista, ...atual.filter((item) => !ids.has(item.users_id))]);
+        // Abre a conversa mais recente apenas se nenhum contato foi escolhido.
+        if (contatoAtualRef.current === null && lista.length > 0) {
+          contatoAtualRef.current = lista[0].users_id;
+          setDestinatario(lista[0]);
+        }
+      } catch (erro) {
+        if (!controller.signal.aborted) setErroConversas(erro.message || "Falha ao carregar conversas.");
+      } finally {
+        if (!controller.signal.aborted) setCarregandoConversas(false);
+      }
+    }
+    carregarConversas();
+    return () => controller.abort();
+  }, [autenticado, recarregarConversas, router]);
 
   // Pesquisa de usuários.
   useEffect(() => {
@@ -265,16 +317,22 @@ export default function PaginaMensagens() {
       nome: usuario.nome || "Usuário",
       username: usuario.username || usuario["nome de usuário"] || "",
       foto_perfil: usuario.foto_perfil || "",
+      ultima_mensagem: usuario.ultima_mensagem,
+      created_at: usuario.created_at,
+      remetente_id: usuario.remetente_id,
+      destinatario_id: usuario.destinatario_id,
+      _lida: usuario._lida,
     };
 
     if (enviando) return;
     contatoAtualRef.current = id;
     setDestinatario(escolhido);
     setRecarregar((valor) => valor + 1);
-    setConversas((atual) => [
-      escolhido,
-      ...atual.filter((item) => item.users_id !== id),
-    ]);
+    setConversas((atual) => {
+      const existente = atual.find((item) => item.users_id === id);
+      if (existente) return atual;
+      return [...atual, escolhido];
+    });
     setBusca("");
     setMostrarResultados(false);
     setErroEnvio("");
@@ -339,6 +397,13 @@ export default function PaginaMensagens() {
         }));
       }
       if (contatoAtualRef.current === id) setRecarregar((valor) => valor + 1);
+      setConversas((atual) => [
+        { ...destinatario, ...atual.find((item) => item.users_id === id),
+          ultima_mensagem: dados?.conteudo ?? conteudo,
+          created_at: dados?.created_at ?? Date.now() },
+        ...atual.filter((item) => item.users_id !== id),
+      ]);
+      setRecarregarConversas((valor) => valor + 1);
       setTextoMensagem("");
       setAvisoEnvio("Mensagem enviada com sucesso.");
     } catch (erro) {
@@ -546,10 +611,19 @@ export default function PaginaMensagens() {
                 Conversas
               </h2>
 
+              <button type="button" style={styles.atualizarHistorico}
+                disabled={carregandoConversas || enviando}
+                onClick={() => setRecarregarConversas((valor) => valor + 1)}>
+                Atualizar conversas
+              </button>
+              {carregandoConversas && <p style={styles.avisoSemHistorico}>Carregando conversas...</p>}
+              {erroConversas && <p role="alert" style={styles.erroEnvio}>{erroConversas}</p>}
               {conversas.length === 0 ? (
+                carregandoConversas || erroConversas ? null : (
                 <div style={styles.estadoVazioLista}>
                   Pesquise um amigo pelo nome na barra superior e selecione-o para começar.
                 </div>
+                )
               ) : (
                 conversas.map((contato) => (
                   <button
@@ -579,6 +653,9 @@ export default function PaginaMensagens() {
                       <small style={styles.username}>
                         {contato.username ? `@${contato.username}` : "Contato"}
                       </small>
+                      {contato.ultima_mensagem != null && (
+                        <small style={styles.previaMensagem}>{contato.ultima_mensagem}</small>
+                      )}
                     </span>
                   </button>
                 ))
@@ -605,7 +682,10 @@ export default function PaginaMensagens() {
                     </span>
                     <button type="button" style={styles.atualizarHistorico}
                       disabled={consulta.carregando || enviando}
-                      onClick={() => setRecarregar((valor) => valor + 1)}>
+                      onClick={() => {
+                        setRecarregar((valor) => valor + 1);
+                        setRecarregarConversas((valor) => valor + 1);
+                      }}>
                       Atualizar mensagens
                     </button>
                   </div>
@@ -1002,6 +1082,13 @@ const styles = {
   bolhaRecebida: {
     alignSelf: "flex-start",
     backgroundColor: "#f0f2f5",
+  },
+  previaMensagem: {
+    color: "#666",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    maxWidth: "100%",
   },
   atualizarHistorico: {
     alignSelf: "flex-start",
