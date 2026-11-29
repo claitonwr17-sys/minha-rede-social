@@ -326,6 +326,45 @@ export default function PaginaMensagens() {
         setHistorico((atual) => JSON.stringify(atual[contatoId]) === JSON.stringify(dados)
           ? atual : { ...atual, [contatoId]: dados });
         setConsulta({ id: contatoId, carregando: false, erro: "" });
+
+        // Só confirma leitura de mensagens recebidas na conversa visível.
+        const recebidasNaoLidas = dados.filter((msg) =>
+          Number(msg.remetente_id) === contatoId && msg._lida === false
+        );
+        if (recebidasNaoLidas.length > 0 && !document.hidden &&
+            contatoAtualRef.current === contatoId && !controller.signal.aborted) {
+          try {
+            const leitura = await fetch(`${XANO_BASE}/marcar_mensagens_como_lidas`, {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+                Accept: "application/json",
+              },
+              body: JSON.stringify({ outro_usuario_id: contatoId }),
+              signal: controller.signal,
+              cache: "no-store",
+            });
+            if (leitura.status === 429) atraso = Math.max(atraso, 120000);
+            if (!leitura.ok) throw new Error(`Falha ao confirmar leitura (${leitura.status}).`);
+            const resultado = await leitura.json();
+            if (resultado?.success !== true) throw new Error("Leitura não confirmada pelo servidor.");
+            if (!controller.signal.aborted) {
+              const idsLidos = new Set(recebidasNaoLidas.map((msg) => String(msg.id)));
+              setHistorico((atual) => ({
+                ...atual,
+                [contatoId]: (atual[contatoId] || []).map((msg) =>
+                  idsLidos.has(String(msg.id)) ? { ...msg, _lida: true } : msg
+                ),
+              }));
+            }
+          } catch (erroLeitura) {
+            if (!controller.signal.aborted) {
+              atraso = Math.max(atraso, 45000);
+              console.warn("Não foi possível confirmar a leitura:", erroLeitura);
+            }
+          }
+        }
       } catch (erro) {
         if (controller.signal.aborted) return;
         falhas += 1;
@@ -745,6 +784,12 @@ export default function PaginaMensagens() {
                       return (
                         <div key={msg.id} style={{ ...styles.bolhaMensagem, ...(enviada ? {} : styles.bolhaRecebida) }}>
                           {msg.conteudo}
+                          {enviada && (
+                            <span style={{ ...styles.statusLeitura, color: msg._lida === true ? "#1877f2" : "#6b7280" }}
+                              title={msg._lida === true ? "Lida pelo destinatário" : "Enviada"}>
+                              {msg._lida === true ? "✓✓ Lida" : "✓ Enviada"}
+                            </span>
+                          )}
                         </div>
                       );
                     })}
@@ -1118,6 +1163,12 @@ const styles = {
     textAlign: "left",
     overflowWrap: "anywhere",
     fontSize: 14,
+  },
+  statusLeitura: {
+    display: "block",
+    textAlign: "right",
+    fontSize: 11,
+    marginTop: 5,
   },
   bolhaRecebida: {
     alignSelf: "flex-start",
