@@ -72,6 +72,99 @@ export default function PaginaMensagens() {
   const [autenticado, setAutenticado] = useState(false);
   const [hoverItem, setHoverItem] = useState("");
 
+  const [mensagensNaoLidas, setMensagensNaoLidas] = useState(0);
+
+  const [recarregarContador, setRecarregarContador] = useState(0);
+  const limiteContadorRef = useRef(0);
+
+  // Contador geral: uma consulta por vez, somente com a página visível.
+  useEffect(() => {
+    if (!autenticado) return;
+    let ativo = true;
+    let timer;
+    let controller;
+    let emConsulta = false;
+    let proximaConsulta = limiteContadorRef.current;
+
+    async function atualizarContador() {
+      if (!ativo || document.hidden || emConsulta) return;
+      clearTimeout(timer);
+      const espera = proximaConsulta - Date.now();
+      if (espera > 0) {
+        timer = setTimeout(atualizarContador, espera);
+        return;
+      }
+      const token = localStorage.getItem("token");
+      if (!token) {
+        setMensagensNaoLidas(0);
+        return;
+      }
+      emConsulta = true;
+      controller = new AbortController();
+      let intervalo = 45000;
+      try {
+        const resposta = await fetch(`${XANO_BASE}/contar_mensagens_nao_lidas`, {
+          method: "GET",
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!ativo || localStorage.getItem("token") !== token) return;
+        if (resposta.status === 429) {
+          intervalo = 120000;
+          const retryAfter = resposta.headers.get("Retry-After");
+          if (retryAfter) {
+            const segundos = Number(retryAfter);
+            const esperaServidor = Number.isFinite(segundos)
+              ? segundos * 1000 : Date.parse(retryAfter) - Date.now();
+            if (Number.isFinite(esperaServidor)) intervalo = Math.max(intervalo, esperaServidor);
+          }
+          return;
+        }
+        if (resposta.status === 401 || resposta.status === 403) {
+          setMensagensNaoLidas(0);
+          intervalo = 120000;
+          return;
+        }
+        if (!resposta.ok) return;
+        const total = await resposta.json();
+        if (ativo && localStorage.getItem("token") === token && Number.isInteger(total) && total >= 0) {
+          setMensagensNaoLidas(total);
+        }
+      } catch (erro) {
+        if (erro.name !== "AbortError") console.error("Erro no contador de mensagens:", erro);
+      } finally {
+        emConsulta = false;
+        proximaConsulta = Date.now() + intervalo;
+        if (ativo && intervalo >= 120000) limiteContadorRef.current = proximaConsulta;
+        if (ativo && !document.hidden) timer = setTimeout(atualizarContador, intervalo);
+      }
+    }
+
+    function aoMudarVisibilidade() {
+      clearTimeout(timer);
+      if (!document.hidden) atualizarContador();
+    }
+    function aoMudarSessao(evento) {
+      if (evento.key === "token" || evento.key === null) {
+        setMensagensNaoLidas(0);
+        if (!document.hidden) atualizarContador();
+      }
+    }
+    atualizarContador();
+    document.addEventListener("visibilitychange", aoMudarVisibilidade);
+    window.addEventListener("storage", aoMudarSessao);
+    return () => {
+      ativo = false;
+      clearTimeout(timer);
+      controller?.abort();
+      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
+      window.removeEventListener("storage", aoMudarSessao);
+    };
+  }, [autenticado, recarregarContador]);
+
+
+
   const [busca, setBusca] = useState("");
   const [usuarios, setUsuarios] = useState([]);
   const [pesquisando, setPesquisando] = useState(false);
@@ -351,6 +444,7 @@ export default function PaginaMensagens() {
             if (resultado?.success !== true) throw new Error("Leitura não confirmada pelo servidor.");
             if (!controller.signal.aborted) {
               const idsLidos = new Set(recebidasNaoLidas.map((msg) => String(msg.id)));
+              setRecarregarContador((valor) => valor + 1);
               setHistorico((atual) => ({
                 ...atual,
                 [contatoId]: (atual[contatoId] || []).map((msg) =>
@@ -653,7 +747,14 @@ export default function PaginaMensagens() {
                   IA
                 </span>
               ) : (
-                item.texto
+                <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  {item.texto}
+                  {item.id === "mensagens" && mensagensNaoLidas > 0 && (
+                    <span style={contadorMensagens} aria-label={`${mensagensNaoLidas} mensagens não lidas`}>
+                      {mensagensNaoLidas > 99 ? "99+" : mensagensNaoLidas}
+                    </span>
+                  )}
+                </span>
               )}
             </button>
           ))}
@@ -1239,3 +1340,5 @@ const styles = {
     marginTop: 20,
   },
 };
+
+const contadorMensagens = { display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 24, height: 24, padding: "0 5px", boxSizing: "border-box", borderRadius: 999, backgroundColor: "#1877f2", color: "#fff", fontSize: 12, fontWeight: 700, marginLeft: "auto", flexShrink: 0 };

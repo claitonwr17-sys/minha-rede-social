@@ -6,6 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 const XANO_PESQUISAR_USUARIOS_URL =
   "https://x8ki-letl-twmt.n7.xano.io/api:Pg6r9BN3/pesquisar_usuarios";
+const XANO_CONTAR_MENSAGENS_URL =
+  "https://x8ki-letl-twmt.n7.xano.io/api:Pg6r9BN3/contar_mensagens_nao_lidas";
+
 export default function Pag2() {
   const router = useRouter();
 
@@ -18,6 +21,91 @@ export default function Pag2() {
   const [textoPendente, setTextoPendente] = useState("");
 
   const [hoverItem, setHoverItem] = useState("");
+  const [mensagensNaoLidas, setMensagensNaoLidas] = useState(0);
+
+  // Contador geral: uma consulta por vez, somente com a página visível.
+  useEffect(() => {
+    let ativo = true;
+    let timer;
+    let controller;
+    let emConsulta = false;
+    let proximaConsulta = 0;
+
+    async function atualizarContador() {
+      if (!ativo || document.hidden || emConsulta) return;
+      clearTimeout(timer);
+      const espera = proximaConsulta - Date.now();
+      if (espera > 0) {
+        timer = setTimeout(atualizarContador, espera);
+        return;
+      }
+      const token = localStorage.getItem("token");
+      if (!token) {
+        setMensagensNaoLidas(0);
+        return;
+      }
+      emConsulta = true;
+      controller = new AbortController();
+      let intervalo = 45000;
+      try {
+        const resposta = await fetch(XANO_CONTAR_MENSAGENS_URL, {
+          method: "GET",
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!ativo || localStorage.getItem("token") !== token) return;
+        if (resposta.status === 429) {
+          intervalo = 120000;
+          const retryAfter = resposta.headers.get("Retry-After");
+          if (retryAfter) {
+            const segundos = Number(retryAfter);
+            const esperaServidor = Number.isFinite(segundos)
+              ? segundos * 1000 : Date.parse(retryAfter) - Date.now();
+            if (Number.isFinite(esperaServidor)) intervalo = Math.max(intervalo, esperaServidor);
+          }
+          return;
+        }
+        if (resposta.status === 401 || resposta.status === 403) {
+          setMensagensNaoLidas(0);
+          intervalo = 120000;
+          return;
+        }
+        if (!resposta.ok) return;
+        const total = await resposta.json();
+        if (ativo && localStorage.getItem("token") === token && Number.isInteger(total) && total >= 0) {
+          setMensagensNaoLidas(total);
+        }
+      } catch (erro) {
+        if (erro.name !== "AbortError") console.error("Erro no contador de mensagens:", erro);
+      } finally {
+        emConsulta = false;
+        proximaConsulta = Date.now() + intervalo;
+        if (ativo && !document.hidden) timer = setTimeout(atualizarContador, intervalo);
+      }
+    }
+
+    function aoMudarVisibilidade() {
+      clearTimeout(timer);
+      if (!document.hidden) atualizarContador();
+    }
+    function aoMudarSessao(evento) {
+      if (evento.key === "token" || evento.key === null) {
+        setMensagensNaoLidas(0);
+        if (!document.hidden) atualizarContador();
+      }
+    }
+    atualizarContador();
+    document.addEventListener("visibilitychange", aoMudarVisibilidade);
+    window.addEventListener("storage", aoMudarSessao);
+    return () => {
+      ativo = false;
+      clearTimeout(timer);
+      controller?.abort();
+      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
+      window.removeEventListener("storage", aoMudarSessao);
+    };
+  }, []);
 
   const [postSelecionado, setPostSelecionado] = useState(null);
   const [comentariosAberto, setComentariosAberto] = useState(false);
@@ -150,6 +238,8 @@ useEffect(() => {
   }
 
   function logout() {
+    localStorage.removeItem("token");
+    setMensagensNaoLidas(0);
     router.push("/");
   }
 
@@ -481,7 +571,15 @@ useEffect(() => {
     }
   }}
 >
-  💬 Mensagens
+  <span style={styles.menuMensagens}>
+    <span>💬 Mensagens</span>
+    {mensagensNaoLidas > 0 && (
+      <span style={styles.contadorMensagens}
+        aria-label={`${mensagensNaoLidas} mensagens não lidas`}>
+        {mensagensNaoLidas > 99 ? "99+" : mensagensNaoLidas}
+      </span>
+    )}
+  </span>
 </div>
 
         <div
@@ -865,6 +963,27 @@ erroPesquisa: {
     color: "#333",
   },
 
+  menuMensagens: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  contadorMensagens: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: 24,
+    height: 24,
+    padding: "0 5px",
+    boxSizing: "border-box",
+    borderRadius: 999,
+    backgroundColor: "#1877f2",
+    color: "#fff",
+    fontSize: 12,
+    fontWeight: 700,
+    flexShrink: 0,
+  },
   sidebarItemHover: {
     backgroundColor: "#e7f3ff",
     color: "#1877f2",
