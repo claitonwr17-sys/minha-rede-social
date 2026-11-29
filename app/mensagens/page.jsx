@@ -185,6 +185,8 @@ export default function PaginaMensagens() {
   const [recarregar, setRecarregar] = useState(0);
   const contatoId = destinatario?.users_id;
   const contatoAtualRef = useRef(null);
+  // Evita que uma resposta anterior à confirmação de leitura restaure o contador.
+  const versoesLeituraRef = useRef(new Map());
   const corpoConversaRef = useRef(null);
   const mensagens = historico[contatoId] || [];
   const [textoMensagem, setTextoMensagem] = useState("");
@@ -224,6 +226,7 @@ export default function PaginaMensagens() {
       try {
         const token = localStorage.getItem("token");
         if (!token) { router.replace("/"); return; }
+        const versoesConsulta = new Map(versoesLeituraRef.current);
         const resposta = await fetch(`${XANO_BASE}/listar_conversas_privadas`, {
           method: "GET",
           headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
@@ -251,7 +254,15 @@ export default function PaginaMensagens() {
         atraso = 45000;
         setErroConversas("");
         setConversas((atual) => {
-          const nova = [...lista, ...atual.filter((item) => !ids.has(item.users_id))];
+          const listaAtualizada = lista.map((item) => {
+            const versaoAnterior = versoesConsulta.get(item.users_id) || 0;
+            const versaoAtual = versoesLeituraRef.current.get(item.users_id) || 0;
+            if (versaoAnterior !== versaoAtual) {
+              return { ...item, mensagens_nao_lidas: 0 };
+            }
+            return item;
+          });
+          const nova = [...listaAtualizada, ...atual.filter((item) => !ids.has(item.users_id))];
           return JSON.stringify(atual) === JSON.stringify(nova) ? atual : nova;
         });
         // Abre a conversa mais recente apenas se nenhum contato foi escolhido.
@@ -444,6 +455,16 @@ export default function PaginaMensagens() {
             if (resultado?.success !== true) throw new Error("Leitura não confirmada pelo servidor.");
             if (!controller.signal.aborted) {
               const idsLidos = new Set(recebidasNaoLidas.map((msg) => String(msg.id)));
+              // Zera apenas a conversa cuja leitura foi confirmada pelo Xano.
+              versoesLeituraRef.current.set(
+                contatoId,
+                (versoesLeituraRef.current.get(contatoId) || 0) + 1
+              );
+              setConversas((atual) => atual.map((item) =>
+                item.users_id === contatoId
+                  ? { ...item, mensagens_nao_lidas: 0 }
+                  : item
+              ));
               setRecarregarContador((valor) => valor + 1);
               setHistorico((atual) => ({
                 ...atual,
@@ -495,6 +516,7 @@ export default function PaginaMensagens() {
       remetente_id: usuario.remetente_id,
       destinatario_id: usuario.destinatario_id,
       _lida: usuario._lida,
+      mensagens_nao_lidas: usuario.mensagens_nao_lidas ?? 0,
     };
 
     if (enviando) return;
@@ -837,6 +859,14 @@ export default function PaginaMensagens() {
                         <small style={styles.previaMensagem}>{contato.ultima_mensagem}</small>
                       )}
                     </span>
+                    {Number.isInteger(contato.mensagens_nao_lidas) && contato.mensagens_nao_lidas > 0 && (
+                      <span
+                        style={contadorMensagens}
+                        aria-label={`${contato.mensagens_nao_lidas} mensagens não lidas`}
+                      >
+                        {contato.mensagens_nao_lidas > 99 ? "99+" : contato.mensagens_nao_lidas}
+                      </span>
+                    )}
                   </button>
                 ))
               )}
