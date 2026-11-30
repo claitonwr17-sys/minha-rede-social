@@ -9,10 +9,10 @@ export default function TermosDeUso() {
   const secoes = [
     {
       titulo: "1. Apresentação",
-      texto: `Bem-vindo ao Conrad AI!
+      texto: `Bem-vindo ao Conrad IA!
 
       Estes Termos de Uso apresentam as regras e condições
-      para utilização da plataforma Conrad AI, uma rede
+      para utilização da plataforma Conrad IA, uma rede
       social que disponibiliza recursos de publicação,
       interação e análise de conteúdos por inteligência
       artificial.
@@ -35,7 +35,7 @@ export default function TermosDeUso() {
     },
     {
       titulo: "3. Publicações e conteúdos",
-      texto: `O Conrad AI permite que usuários publiquem textos,
+      texto: `O Conrad IA permite que usuários publiquem textos,
       imagens e vídeos e interajam com conteúdos de
       outros participantes.
 
@@ -48,7 +48,7 @@ export default function TermosDeUso() {
     },
     {
       titulo: "4. Regras de convivência",
-      texto: `O Conrad AI busca proporcionar um ambiente de
+      texto: `O Conrad IA busca proporcionar um ambiente de
       respeito e convivência responsável.
 
       Não são permitidas ameaças, perseguição,
@@ -73,7 +73,7 @@ export default function TermosDeUso() {
     },
     {
       titulo: "6. Inteligência artificial",
-      texto: `O Conrad AI utiliza recursos de inteligência
+      texto: `O Conrad IA utiliza recursos de inteligência
       artificial para oferecer análises e interpretações
       de conteúdos, incluindo textos, imagens e vídeos.
 
@@ -97,7 +97,7 @@ export default function TermosDeUso() {
       que permita sua utilização.
 
       O envio de conteúdo à plataforma não transfere
-      automaticamente sua propriedade ao Conrad AI.
+      automaticamente sua propriedade ao Conrad IA.
 
       O usuário autoriza o tratamento técnico do
       conteúdo necessário para disponibilizar a
@@ -118,7 +118,7 @@ export default function TermosDeUso() {
     },
     {
       titulo: "9. Moderação e medidas de proteção",
-      texto: `O Conrad AI poderá avaliar situações de
+      texto: `O Conrad IA poderá avaliar situações de
       descumprimento destes Termos e, quando
       tecnicamente disponível e juridicamente
       adequado, adotar medidas proporcionais,
@@ -129,12 +129,12 @@ export default function TermosDeUso() {
       das circunstâncias do caso e da legislação
       aplicável.
 
-      O Conrad AI não garante a identificação
+      O Conrad IA não garante a identificação
       imediata de todas as violações.`,
     },
     {
       titulo: "10. Disponibilidade do serviço",
-      texto: `O Conrad AI está em desenvolvimento e
+      texto: `O Conrad IA está em desenvolvimento e
       aperfeiçoamento contínuo.
 
       Algumas funcionalidades poderão sofrer
@@ -149,7 +149,7 @@ export default function TermosDeUso() {
     {
       titulo: "11. Privacidade e proteção de dados",
       texto: `O tratamento de informações pessoais
-      relacionadas ao uso do Conrad AI é descrito
+      relacionadas ao uso do Conrad IA é descrito
       na Política de Privacidade da plataforma.
 
       Recomendamos que o usuário consulte esse
@@ -163,7 +163,7 @@ export default function TermosDeUso() {
       faz da plataforma e pelos conteúdos
       que publica, observada a legislação.
 
-      O Conrad AI não garante a exatidão de
+      O Conrad IA não garante a exatidão de
       todas as informações publicadas por usuários
       ou produzidas automaticamente por sistemas
       de inteligência artificial.
@@ -184,7 +184,7 @@ export default function TermosDeUso() {
     },
     {
       titulo: "14. Contato",
-      texto: `O canal oficial de atendimento do Conrad AI
+      texto: `O canal oficial de atendimento do Conrad IA
       está em definição.
 
       Antes da publicação definitiva destes Termos,
@@ -200,14 +200,14 @@ export default function TermosDeUso() {
         <div style={styles.marca}>
           <img
             src="/logo/logo-simbolo.png"
-            alt="Logo Conrad AI"
+            alt="Logo Conrad IA"
             style={{
               width: 38,
               height: 38,
               objectFit: "contain",
             }}
           />
-          <span>Conrad AI</span>
+          <span>Conrad IA</span>
         </div>
 
         <button
@@ -230,7 +230,7 @@ export default function TermosDeUso() {
           </h1>
 
           <p style={styles.subtitulo}>
-            Conheça as regras para utilizar o Conrad AI,
+            Conheça as regras para utilizar o Conrad IA,
             publicar conteúdos, interagir com outros
             usuários e utilizar os recursos de
             inteligência artificial.
@@ -286,7 +286,7 @@ export default function TermosDeUso() {
         </div>
 
         <footer style={styles.rodape}>
-          <strong>Conrad AI</strong>
+          <strong>Conrad IA</strong>
 
           <p>
             Uma rede social com inteligência artificial

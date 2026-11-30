@@ -2082,9 +2082,9 @@ async function buscarTotalAmigos(usuarioId) {
     <div style={styles.page}>
       <aside style={styles.sidebar}>
         <div>
-          <div style={styles.logo}>
-            Conrad
-          </div>
+         <div style={styles.logo}>
+  Conrad IA
+</div>
 
           <nav style={styles.menu}>
             {itensMenu.slice(0, 3).map((item) => (

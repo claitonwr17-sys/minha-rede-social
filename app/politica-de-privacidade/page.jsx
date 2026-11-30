@@ -8,7 +8,7 @@ export default function PoliticaDePrivacidade() {
   const secoes = [
     {
       titulo: "1. Introdução",
-      texto: `Esta Política de Privacidade explica como o Conrad AI
+      texto: `Esta Política de Privacidade explica como o Conrad IA
       trata informações relacionadas ao uso da plataforma.
       Nosso objetivo é oferecer transparência sobre os dados
       utilizados no cadastro, nas publicações e nos recursos
@@ -24,7 +24,7 @@ export default function PoliticaDePrivacidade() {
     },
     {
       titulo: "3. Publicações e interações",
-      texto: `O Conrad AI permite a publicação de conteúdos, como
+      texto: `O Conrad IA permite a publicação de conteúdos, como
       textos, imagens e vídeos, além de interações como
       comentários e reações. As informações relacionadas
       a essas atividades podem ser registradas nos serviços
@@ -33,7 +33,7 @@ export default function PoliticaDePrivacidade() {
     },
     {
       titulo: "4. Inteligência artificial",
-      texto: `O Conrad AI utiliza recursos de inteligência artificial
+      texto: `O Conrad IA utiliza recursos de inteligência artificial
       para analisar conteúdos enviados pelos usuários.
       Dependendo da funcionalidade utilizada, textos, imagens
       e vídeos podem ser processados por serviços de terceiros,
@@ -44,7 +44,7 @@ export default function PoliticaDePrivacidade() {
     },
     {
       titulo: "5. Armazenamento e serviços externos",
-      texto: `O funcionamento do Conrad AI envolve serviços como
+      texto: `O funcionamento do Conrad IA envolve serviços como
       Xano, Cloudinary, Cloudflare e Google Cloud.
       Esses serviços podem participar do armazenamento,
       da disponibilização ou do processamento de informações,
@@ -62,7 +62,7 @@ export default function PoliticaDePrivacidade() {
     {
       titulo: "7. Segurança das informações",
       texto: `A proteção dos dados pessoais é uma preocupação
-      importante para o Conrad AI. A plataforma busca
+      importante para o Conrad IA. A plataforma busca
       adotar medidas técnicas e organizacionais adequadas
       aos riscos envolvidos. Entretanto, nenhum serviço
       conectado à internet pode garantir segurança absoluta.`,
@@ -95,7 +95,7 @@ export default function PoliticaDePrivacidade() {
     {
       titulo: "11. Alterações desta política",
       texto: `Esta Política de Privacidade poderá ser atualizada
-      para refletir mudanças no funcionamento do Conrad AI,
+      para refletir mudanças no funcionamento do Conrad IA,
       nos serviços utilizados ou na legislação aplicável.
       A versão atualizada será disponibilizada nesta página.`,
     },
@@ -114,14 +114,14 @@ export default function PoliticaDePrivacidade() {
       <div style={styles.marca}>
         <img
           src="/logo/logo-simbolo.png"
-          alt="Logo Conrad AI"
+          alt="Logo Conrad IA"
           style={{
             width: 38,
             height: 38,
             objectFit: "contain",
           }}
         />
-        <span>Conrad AI</span>
+        <span>Conrad IA</span>
       </div>
 
         <button
@@ -144,7 +144,7 @@ export default function PoliticaDePrivacidade() {
           </h1>
 
           <p style={styles.subtitulo}>
-            Saiba como o Conrad AI trata informações
+            Saiba como o Conrad IA trata informações
             relacionadas à sua conta, às publicações e
             às funcionalidades de inteligência artificial.
           </p>
@@ -177,7 +177,7 @@ export default function PoliticaDePrivacidade() {
         </div>
 
         <footer style={styles.rodape}>
-          <strong>Conrad AI</strong>
+          <strong>Conrad IA</strong>
           <p>
             Privacidade, transparência e responsabilidade
             no uso da inteligência artificial.

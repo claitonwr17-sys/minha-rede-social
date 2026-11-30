@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 const XANO_BASE =
   "https://x8ki-letl-twmt.n7.xano.io/api:Pg6r9BN3";
 
-// Rotas existentes do Conrad AI
+// Rotas existentes do Conrad IA
 const itensMenu = [
   {
     id: "home",
@@ -634,13 +634,13 @@ export default function PaginaMensagens() {
         >
           <img
             src="/logo/logo-simbolo.png"
-            alt="Logo do Conrad AI"
+            alt="Logo do Conrad IA"
             style={styles.logoImage}
           />
 
           <span style={styles.logoText}>
-            Conrad
-          </span>
+  Conrad IA
+</span>
         </button>
 
         {/* PESQUISA DE USUÁRIOS */}
@@ -735,7 +735,7 @@ export default function PaginaMensagens() {
 
       {/* MENU LATERAL */}
       <aside style={styles.sidebar}>
-        <nav aria-label="Menu do Conrad AI">
+       <nav aria-label="Menu do Conrad IA">
           {itensMenu.map((item) => (
             <button
               key={item.id}
@@ -801,7 +801,7 @@ export default function PaginaMensagens() {
             </h1>
 
             <p style={styles.subtitulo}>
-              Converse com seus amigos no Conrad AI.
+             Converse com seus amigos no Conrad IA.
             </p>
           </div>
 

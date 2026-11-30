@@ -206,7 +206,7 @@ function ResultadoAnaliseVideo({
   );
 }
 // =====================================================
-// CONRAD AI - PESQUISA DE USUÁRIOS
+// CONRAD IA - PESQUISA DE USUÁRIOS
 // =====================================================
 
 function PesquisaUsuariosVideos() {
@@ -1687,10 +1687,10 @@ export default function FeedVideos() {
         <div style={styles.logo}>
           <img
             src="/logo/logo-simbolo.png"
-            alt="Conrad"
+            alt="Conrad IA"
             style={styles.logoImagem}
           />
-          <span>Conrad</span>
+          <span>Conrad IA</span>
         </div>
 
         <div style={styles.menu}>
@@ -2041,7 +2041,7 @@ export default function FeedVideos() {
                               ).toLocaleString(
                                 "pt-BR"
                               )
-                            : "Publicação do Conrad"}
+                           : "Publicação do Conrad IA"}
                         </div>
                       </div>
                     </div>

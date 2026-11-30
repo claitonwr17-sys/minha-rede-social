@@ -102,7 +102,7 @@ export default function IA() {
       <div style={{ width: 260, backgroundColor: "white", borderRight: "1px solid #e5e5e5", padding: 30, position: "fixed", height: "100vh" }}>
         {/* LOGO */}
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 50 }}>
-          <img src="/logo/logo-simbolo.png" alt="Conrad" style={{ width: 34, height: 34, objectFit: "contain" }} />
+          <img src="/logo/logo-simbolo.png" alt="Conrad IA"style={{ width: 34, height: 34, objectFit: "contain" }} />
           <h2 style={{ margin: 0, fontSize: 22 }}>Conrad IA</h2>
         </div>
         {/* MENU */}
@@ -145,16 +145,16 @@ export default function IA() {
           {/* HERO */}
           <div style={card}>
             <div style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 20 }}>
-              <img src="/logo/logo-simbolo.png" alt="Conrad" style={{ width: 50, height: 50, objectFit: "contain" }} />
-              <h1 style={{ fontSize: 32, margin: 0, color: "#111" }}>Conrad – Sua Consciência Digital</h1>
+              <img src="/logo/logo-simbolo.png" alt="Conrad IA"style={{ width: 50, height: 50, objectFit: "contain" }} />
+             <h1 style={{ fontSize: 32, margin: 0, color: "#111" }}>Conrad IA – Sua Consciência Digital</h1>
             </div>
-            <p style={text}>Conrad é uma rede social de IA que ajuda você a pensar antes de postar.</p>
+            <p style={text}>Conrad IA é uma rede social de inteligência artificial que ajuda você a pensar antes de postar.</p>
             <p style={text}>Ele analisa o sentimento do texto e gera uma resposta humanizada.</p>
             <p style={text}>Com Google Cloud e Gemini AI, funciona como uma consciência digital.</p>
           </div>
           {/* POR QUE USAR */}
           <div style={card}>
-            <h3 style={title}>🌍 Por que usar o Conrad</h3>
+            <h3 style={title}>🌍 Por que usar o Conrad IA</h3>
             <ul style={list}>
               <li>Um simples post pode gerar grandes impactos</li>
               <li>Como suas palavras soam para outras pessoas</li>

@@ -109,7 +109,7 @@ export default function Pag2() {
 
   const [postSelecionado, setPostSelecionado] = useState(null);
   const [comentariosAberto, setComentariosAberto] = useState(false);
-// PESQUISA DE USUÁRIOS DO CONRAD AI
+// PESQUISA DE USUÁRIOS DO CONRAD IA
 
 const [buscaUsuarios, setBuscaUsuarios] = useState("");
 const [usuariosEncontrados, setUsuariosEncontrados] = useState([]);
@@ -370,7 +370,7 @@ useEffect(() => {
             alt="Logo"
           />
 
-          <span style={styles.logoText}>Conrad</span>
+        <span style={styles.logoText}>Conrad IA</span>
         </div>
 
         {/* PESQUISA DE USUÁRIOS */}
@@ -790,7 +790,7 @@ useEffect(() => {
       {mostrarModal && (
         <div style={styles.modalOverlay}>
           <div style={styles.modal}>
-            <div style={styles.modalTitle}>Conrad AI</div>
+           <div style={styles.modalTitle}>Conrad IA</div>
 
             <div style={styles.modalText}>{respostaIA}</div>
 

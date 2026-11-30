@@ -131,7 +131,7 @@ export default function Home() {
               priority
             />
 
-            <span>onrad</span>
+            <span>onrad IA</span>
 
           </div>
         </div>
@@ -148,15 +148,15 @@ export default function Home() {
             <div>
 
               <h1 className="text-4xl font-bold mb-4">
-                Conrad – Sua Consciência Digital
-              </h1>
+  Conrad IA – Sua Consciência Digital
+</h1>
 
               <p className="text-gray-700 mb-4">
-                Conrad é uma rede social de inteligência artificial criada para ajudar
-                você a pensar antes de postar. A IA analisa o sentimento e o tom
-                emocional das suas postagens — identificando se são positivas,
-                negativas ou neutras — e oferece uma resposta humanizada.
-              </p>
+  Conrad IA é uma rede social de inteligência artificial criada para ajudar
+  você a pensar antes de postar. A IA analisa o sentimento e o tom
+  emocional das suas postagens — identificando se são positivas,
+  negativas ou neutras — e oferece uma resposta humanizada.
+</p>
 
             </div>
 

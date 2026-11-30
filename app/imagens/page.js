@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 const XANO_BASE =
   "https://x8ki-letl-twmt.n7.xano.io/api:Pg6r9BN3";
 // =====================================================
-// CONRAD AI - PESQUISA DE USUÁRIOS
+// CONRAD IA - PESQUISA DE USUÁRIOS
 // =====================================================
 
 function PesquisaUsuarios() {
@@ -809,7 +809,7 @@ export default function Imagens() {
             setRespostaConradAI(textoIA);
           } else {
             setRespostaConradAI(
-              "A IA do Conrad não conseguiu gerar uma análise."
+             "O Conrad IA não conseguiu gerar uma análise."
             );
           }
         } finally {
@@ -830,7 +830,7 @@ export default function Imagens() {
   }
 
   // =====================================================
-  // GOOGLE VISION / CONRAD AI
+  // GOOGLE VISION / CONRAD IA
   // =====================================================
 
   async function analisarComVision(imageUrl) {
@@ -1022,7 +1022,7 @@ export default function Imagens() {
             }}
           />
 
-          <span>Conrad</span>
+         <span>Conrad IA</span>
         </div>
 
         <div
@@ -1200,12 +1200,12 @@ export default function Imagens() {
                 style={styles.previewImage}
               />
 
-              {/* CONRAD AI */}
+             {/* CONRAD IA */}
               {analisandoImagem ? (
                 <div style={styles.aiBox}>
                   <img
                     src="/logo/conrad-ai.png"
-                    alt="Conrad AI"
+                   alt="Conrad IA"
                     style={{
                       width: 42,
                       height: 42,
@@ -1220,7 +1220,7 @@ export default function Imagens() {
                         fontSize: 16,
                       }}
                     >
-                      Conrad AI
+                      Conrad IA
                     </div>
 
                     <div
@@ -1237,7 +1237,7 @@ export default function Imagens() {
               ) : respostaConradAI ? (
                 <div style={styles.aiBox}>
                   <strong style={{ fontSize: 17 }}>
-                    Conrad AI
+                   Conrad IA
                   </strong>
 
                   <div
