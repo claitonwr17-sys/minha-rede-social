@@ -71,6 +71,28 @@ export default function PaginaMensagens() {
 
   const [autenticado, setAutenticado] = useState(false);
   const [hoverItem, setHoverItem] = useState("");
+  const [menuMobileAberto, setMenuMobileAberto] = useState(false);
+  const [telaMobile, setTelaMobile] = useState(null);
+  const menuMobileRef = useRef(false);
+
+  function alterarMenuMobile(aberto) {
+    menuMobileRef.current = aberto;
+    setMenuMobileAberto(aberto);
+  }
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    function atualizarTela() {
+      setTelaMobile(media.matches);
+      if (!media.matches) {
+        menuMobileRef.current = false;
+        setMenuMobileAberto(false);
+      }
+    }
+    atualizarTela();
+    media.addEventListener("change", atualizarTela);
+    return () => media.removeEventListener("change", atualizarTela);
+  }, []);
 
   const [mensagensNaoLidas, setMensagensNaoLidas] = useState(0);
 
@@ -265,11 +287,8 @@ export default function PaginaMensagens() {
           const nova = [...listaAtualizada, ...atual.filter((item) => !ids.has(item.users_id))];
           return JSON.stringify(atual) === JSON.stringify(nova) ? atual : nova;
         });
-        // Abre a conversa mais recente apenas se nenhum contato foi escolhido.
-        if (contatoAtualRef.current === null && lista.length > 0) {
-          contatoAtualRef.current = lista[0].users_id;
-          setDestinatario(lista[0]);
-        }
+        // A seleção automática no computador é feita pelo efeito abaixo.
+        // No celular, a lista fica aberta até o usuário escolher um contato.
       } catch (erro) {
         if (!controller.signal.aborted) {
           falhas += 1;
@@ -286,6 +305,14 @@ export default function PaginaMensagens() {
     carregarConversas();
     return () => { clearTimeout(timer); controller.abort(); };
   }, [autenticado, recarregarConversas, router]);
+
+  // Mantém a abertura automática da conversa mais recente no computador.
+  useEffect(() => {
+    if (telaMobile === false && contatoAtualRef.current === null && conversas.length > 0) {
+      contatoAtualRef.current = conversas[0].users_id;
+      setDestinatario(conversas[0]);
+    }
+  }, [telaMobile, conversas]);
 
   // Pesquisa de usuários.
   useEffect(() => {
@@ -436,7 +463,7 @@ export default function PaginaMensagens() {
           Number(msg.remetente_id) === contatoId && msg._lida === false
         );
         if (recebidasNaoLidas.length > 0 && !document.hidden &&
-            contatoAtualRef.current === contatoId && !controller.signal.aborted) {
+            contatoAtualRef.current === contatoId && !menuMobileRef.current && !controller.signal.aborted) {
           try {
             const leitura = await fetch(`${XANO_BASE}/marcar_mensagens_como_lidas`, {
               method: "POST",
@@ -521,6 +548,7 @@ export default function PaginaMensagens() {
 
     if (enviando) return;
     contatoAtualRef.current = id;
+    alterarMenuMobile(false);
     setDestinatario(escolhido);
     setRecarregar((valor) => valor + 1);
     setConversas((atual) => {
@@ -533,6 +561,17 @@ export default function PaginaMensagens() {
     setErroEnvio("");
     setAvisoEnvio("");
     setTextoMensagem("");
+  }
+
+  function voltarParaConversas() {
+    if (enviando) return;
+    contatoAtualRef.current = null;
+    setDestinatario(null);
+    setMostrarResultados(false);
+    setBusca("");
+    setTextoMensagem("");
+    setErroEnvio("");
+    setAvisoEnvio("");
   }
 
   async function enviarMensagem(evento) {
@@ -624,13 +663,45 @@ export default function PaginaMensagens() {
   }
 
   return (
-    <div style={styles.page}>
+    <div className="conrad-mensagens" style={styles.page}>
+      <style>{`
+        .conrad-mensagens .cm-toggle, .conrad-mensagens .cm-backdrop, .conrad-mensagens .cm-voltar { display: none; }
+        @media (max-width: 767px) {
+          .conrad-mensagens { width: 100%; min-width: 0; }
+          .conrad-mensagens .cm-navbar { height: 114px !important; padding: 8px 12px !important; display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 44px 42px; gap: 8px; }
+          .conrad-mensagens .cm-logo { min-width: 0; white-space: nowrap; }
+          .conrad-mensagens .cm-toggle { display: inline-flex; position: relative; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #ddd; border-radius: 10px; background: white; color: #111; font-size: 24px; cursor: pointer; }
+          .conrad-mensagens .cm-badge { position: absolute; top: -5px; right: -4px; border-radius: 999px; background: #1877f2; color: white; font-size: 11px; min-width: 20px; padding: 2px 4px; }
+          .conrad-mensagens .cm-search-area { grid-column: 1 / -1; width: 100% !important; max-width: none !important; min-width: 0; }
+          .conrad-mensagens .cm-search { height: 42px; font-size: 16px; padding: 10px 16px !important; }
+          .conrad-mensagens .cm-results { width: 100% !important; box-sizing: border-box; max-height: min(360px, 50dvh) !important; }
+          .conrad-mensagens .cm-sidebar { display: none; top: 114px !important; width: min(300px, 86vw) !important; padding: 12px !important; z-index: 999; overscroll-behavior: contain; }
+          .conrad-mensagens .cm-sidebar.cm-open { display: block; }
+          .conrad-mensagens .cm-backdrop { display: block; position: fixed; inset: 114px 0 0; border: 0; background: rgba(0,0,0,.45); z-index: 998; }
+          .conrad-mensagens .cm-content { margin: 0 !important; padding: 126px 12px 24px !important; width: 100%; box-sizing: border-box; min-width: 0; }
+          .conrad-mensagens .cm-card { min-height: 0 !important; overflow-wrap: anywhere; }
+          .conrad-mensagens .cm-card-header { padding: 16px !important; }
+          .conrad-mensagens .cm-grid { display: block !important; min-height: 0 !important; }
+          .conrad-mensagens .cm-list { padding: 14px !important; border-right: 0 !important; }
+          .conrad-mensagens .cm-grid.cm-chat-open .cm-list { display: none; }
+          .conrad-mensagens .cm-grid:not(.cm-chat-open) .cm-chat { display: none !important; }
+          .conrad-mensagens .cm-chat { min-height: 0 !important; }
+          .conrad-mensagens .cm-chat-header { padding: 12px 14px !important; }
+          .conrad-mensagens .cm-voltar { display: inline-flex; align-self: flex-start; align-items: center; min-height: 44px; padding: 8px 12px; background: #f0f2f5; color: #111; border: 0; border-radius: 10px; font-size: 14px; cursor: pointer; }
+          .conrad-mensagens .cm-history { padding: 14px !important; min-height: 160px !important; max-height: 46vh !important; max-height: 46dvh !important; overscroll-behavior: contain; }
+          .conrad-mensagens .cm-form { padding: 12px !important; }
+          .conrad-mensagens .cm-input { font-size: 16px !important; min-height: 44px; box-sizing: border-box; }
+          .conrad-mensagens .cm-send { min-height: 44px; flex-shrink: 0; padding: 0 12px !important; }
+          .conrad-mensagens .cm-contact { min-height: 56px; }
+          .conrad-mensagens .cm-refresh { min-height: 44px; }
+        }
+      `}</style>
       {/* BARRA SUPERIOR */}
-      <header style={styles.navbar}>
+      <header className="cm-navbar" style={styles.navbar}>
         <button
           type="button"
           onClick={() => router.push("/feed")}
-          style={styles.logoArea}
+          className="cm-logo" style={styles.logoArea}
         >
           <img
             src="/logo/logo-simbolo.png"
@@ -643,10 +714,17 @@ export default function PaginaMensagens() {
 </span>
         </button>
 
+        <button type="button" className="cm-toggle"
+          aria-label={menuMobileAberto ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={menuMobileAberto} aria-controls="conrad-mensagens-menu"
+          onClick={() => { alterarMenuMobile(!menuMobileAberto); setMostrarResultados(false); }}>
+          <span aria-hidden="true">{menuMobileAberto ? "✕" : "☰"}</span>
+          {mensagensNaoLidas > 0 && <span className="cm-badge" aria-label={`${mensagensNaoLidas} mensagens não lidas`}>{mensagensNaoLidas > 99 ? "99+" : mensagensNaoLidas}</span>}
+        </button>
         {/* PESQUISA DE USUÁRIOS */}
         <div
           ref={areaPesquisaRef}
-          style={styles.searchArea}
+          className="cm-search-area" style={styles.searchArea}
         >
           <input
             type="search"
@@ -664,11 +742,11 @@ export default function PaginaMensagens() {
                 setMostrarResultados(false);
               }
             }}
-            style={styles.search}
+            className="cm-search" style={styles.search}
           />
 
           {mostrarResultados && busca.trim() !== "" && (
-            <div style={styles.resultadosPesquisa}>
+            <div className="cm-results" style={styles.resultadosPesquisa}>
               {busca.trim().length < 2 ? (
                 <div style={styles.avisoPesquisa}>
                   Digite pelo menos 2 caracteres.
@@ -734,15 +812,17 @@ export default function PaginaMensagens() {
       </header>
 
       {/* MENU LATERAL */}
-      <aside style={styles.sidebar}>
+      {menuMobileAberto && <button type="button" className="cm-backdrop" aria-label="Fechar menu" onClick={() => alterarMenuMobile(false)} />}
+      <aside id="conrad-mensagens-menu" className={`cm-sidebar ${menuMobileAberto ? "cm-open" : ""}`} style={styles.sidebar}>
        <nav aria-label="Menu do Conrad IA">
           {itensMenu.map((item) => (
             <button
               key={item.id}
               type="button"
-              onClick={() =>
-                router.push(item.rota)
-              }
+              onClick={() => {
+                alterarMenuMobile(false);
+                router.push(item.rota);
+              }}
               onMouseEnter={() =>
                 setHoverItem(item.id)
               }
@@ -793,9 +873,9 @@ export default function PaginaMensagens() {
       </aside>
 
       {/* ÁREA PRINCIPAL */}
-      <main style={styles.content}>
-        <div style={styles.mensagensCard}>
-          <div style={styles.cardHeader}>
+      <main className="cm-content" style={styles.content}>
+        <div className="cm-card" style={styles.mensagensCard}>
+          <div className="cm-card-header" style={styles.cardHeader}>
             <h1 style={styles.titulo}>
               💬 Mensagens
             </h1>
@@ -806,14 +886,14 @@ export default function PaginaMensagens() {
           </div>
 
           {/* ESTRUTURA DO MENSAGEIRO */}
-          <div style={styles.areaMensagens}>
+          <div className={`cm-grid ${destinatario ? "cm-chat-open" : ""}`} style={styles.areaMensagens}>
             {/* LISTA DE CONVERSAS */}
-            <section style={styles.listaConversas}>
+            <section className="cm-list" style={styles.listaConversas}>
               <h2 style={styles.tituloSecao}>
                 Conversas
               </h2>
 
-              <button type="button" style={styles.atualizarHistorico}
+              <button type="button" className="cm-refresh" style={styles.atualizarHistorico}
                 disabled={carregandoConversas || enviando}
                 onClick={() => setRecarregarConversas((valor) => valor + 1)}>
                 Atualizar conversas
@@ -834,6 +914,7 @@ export default function PaginaMensagens() {
                     onClick={() => {
                       selecionarDestinatario(contato);
                     }}
+                    className="cm-contact"
                     style={{
                       ...styles.contatoBotao,
                       ...(destinatario?.users_id === contato.users_id
@@ -873,7 +954,7 @@ export default function PaginaMensagens() {
             </section>
 
             {/* JANELA DE CONVERSA */}
-            <section style={styles.areaConversa}>
+            <section className="cm-chat" style={styles.areaConversa}>
               {!destinatario ? (
                 <div style={styles.conversaVazia}>
                   <div style={styles.iconeMensagem}>💬</div>
@@ -885,12 +966,13 @@ export default function PaginaMensagens() {
                 </div>
               ) : (
                 <>
-                  <div style={styles.cabecalhoConversa}>
+                  <div className="cm-chat-header" style={styles.cabecalhoConversa}>
+                    <button type="button" className="cm-voltar" onClick={voltarParaConversas} disabled={enviando}>← Voltar às conversas</button>
                     <strong>{destinatario.nome}</strong>
                     <span style={styles.username}>
                       {destinatario.username ? `@${destinatario.username}` : "Mensagem privada"}
                     </span>
-                    <button type="button" style={styles.atualizarHistorico}
+                    <button type="button" className="cm-refresh" style={styles.atualizarHistorico}
                       disabled={consulta.carregando || enviando}
                       onClick={() => {
                         setRecarregar((valor) => valor + 1);
@@ -899,7 +981,7 @@ export default function PaginaMensagens() {
                       Atualizar mensagens
                     </button>
                   </div>
-                  <div ref={corpoConversaRef} style={styles.corpoConversa}>
+                  <div ref={corpoConversaRef} className="cm-history" style={styles.corpoConversa}>
                     {consulta.id === contatoId && consulta.erro && (
                       <p role="alert" style={styles.erroEnvio}>{consulta.erro}</p>
                     )}
@@ -925,7 +1007,7 @@ export default function PaginaMensagens() {
                       );
                     })}
                   </div>
-                  <form onSubmit={enviarMensagem} style={styles.formularioMensagem}>
+                  <form onSubmit={enviarMensagem} className="cm-form" style={styles.formularioMensagem}>
                     {erroEnvio && <p role="alert" style={styles.erroEnvio}>{erroEnvio}</p>}
                     {avisoEnvio && <p role="status" style={styles.sucessoEnvio}>{avisoEnvio}</p>}
                     <div style={styles.linhaEnvio}>
@@ -939,12 +1021,12 @@ export default function PaginaMensagens() {
                         }}
                         placeholder="Digite sua mensagem..."
                         aria-label="Mensagem privada"
-                        style={styles.campoMensagem}
+                        className="cm-input" style={styles.campoMensagem}
                         disabled={enviando}
                       />
                       <button
                         type="submit"
-                        style={styles.botaoEnviar}
+                        className="cm-send" style={styles.botaoEnviar}
                         disabled={enviando || !textoMensagem.trim()}
                       >
                         {enviando ? "Enviando..." : "Enviar"}
