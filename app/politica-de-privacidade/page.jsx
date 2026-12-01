@@ -108,53 +108,33 @@ export default function PoliticaDePrivacidade() {
     },
   ];
 
- return (
-  <main style={styles.pagina}>
-    <header style={styles.cabecalho}>
-      <div style={styles.marca}>
-        <img
-          src="/logo/logo-simbolo.png"
-          alt="Logo Conrad IA"
-          style={{
-            width: 38,
-            height: 38,
-            objectFit: "contain",
-          }}
-        />
-        <span>Conrad IA</span>
-      </div>
-
-        <button
-          type="button"
-          style={styles.botaoVoltar}
-          onClick={() => router.back()}
-        >
+  return (
+    <main className="privacidade-pagina" style={styles.pagina}>
+      <header className="privacidade-cabecalho" style={styles.cabecalho}>
+        <div className="privacidade-marca" style={styles.marca}>
+          <img src="/logo/logo-simbolo.png" alt="Logo Conrad IA"
+            style={{ width: 38, height: 38, objectFit: "contain" }} />
+          <span>Conrad IA</span>
+        </div>
+        <button type="button" className="privacidade-voltar" style={styles.botaoVoltar}
+          onClick={() => router.back()}>
           ← Voltar ao site
         </button>
       </header>
 
-      <div style={styles.conteudo}>
-        <div style={styles.introducao}>
-          <div style={styles.etiqueta}>
-            PRIVACIDADE E PROTEÇÃO DE DADOS
-          </div>
-
-          <h1 style={styles.titulo}>
-            Política de Privacidade
-          </h1>
-
-          <p style={styles.subtitulo}>
+      <div className="privacidade-conteudo" style={styles.conteudo}>
+        <div className="privacidade-introducao" style={styles.introducao}>
+          <div style={styles.etiqueta}>PRIVACIDADE E PROTEÇÃO DE DADOS</div>
+          <h1 className="privacidade-titulo" style={styles.titulo}>Política de Privacidade</h1>
+          <p className="privacidade-subtitulo" style={styles.subtitulo}>
             Saiba como o Conrad IA trata informações
             relacionadas à sua conta, às publicações e
             às funcionalidades de inteligência artificial.
           </p>
-
-          <p style={styles.data}>
-            Versão preliminar — 18 de novembro de 2026
-          </p>
+          <p style={styles.data}>Versão preliminar — 18 de novembro de 2026</p>
         </div>
 
-        <div style={styles.aviso}>
+        <div className="privacidade-aviso" style={styles.aviso}>
           <strong>Documento em preparação.</strong>{" "}
           Esta versão deve ser revisada antes da publicação
           definitiva, especialmente quanto ao contato para
@@ -162,35 +142,50 @@ export default function PoliticaDePrivacidade() {
           retenção e às práticas reais de tratamento de dados.
         </div>
 
-        <div style={styles.secoes}>
+        <div className="privacidade-secoes" style={styles.secoes}>
           {secoes.map((secao, indice) => (
-            <section key={indice} style={styles.secao}>
-              <h2 style={styles.tituloSecao}>
-                {secao.titulo}
-              </h2>
-
-              <p style={styles.textoSecao}>
-                {secao.texto}
-              </p>
+            <section key={indice} className="privacidade-secao" style={styles.secao}>
+              <h2 className="privacidade-titulo-secao" style={styles.tituloSecao}>{secao.titulo}</h2>
+              <p className="privacidade-texto-secao" style={styles.textoSecao}>{secao.texto}</p>
             </section>
           ))}
         </div>
 
-        <footer style={styles.rodape}>
+        <footer className="privacidade-rodape" style={styles.rodape}>
           <strong>Conrad IA</strong>
-          <p>
-            Privacidade, transparência e responsabilidade
-            no uso da inteligência artificial.
-          </p>
-          <button
-            type="button"
-            style={styles.botaoRodape}
-            onClick={() => router.back()}
-          >
+          <p>Privacidade, transparência e responsabilidade
+            no uso da inteligência artificial.</p>
+          <button type="button" className="privacidade-voltar-rodape" style={styles.botaoRodape}
+            onClick={() => router.back()}>
             Voltar ao site
           </button>
         </footer>
       </div>
+      <style>{`
+        @media (max-width: 767px) {
+          .privacidade-pagina { overflow-wrap: anywhere; }
+          .privacidade-cabecalho {
+            padding: 12px !important;
+            gap: 10px !important;
+            background: #fff;
+            border-bottom: 1px solid #ddd;
+          }
+          .privacidade-marca { gap: 8px !important; font-size: 18px !important; }
+          .privacidade-marca img { width: 40px !important; height: 40px !important; flex-shrink: 0; }
+          .privacidade-voltar { min-height: 44px; padding: 10px 12px !important; }
+          .privacidade-conteudo { padding: 24px 12px 32px !important; box-sizing: border-box; }
+          .privacidade-introducao { margin-bottom: 24px !important; }
+          .privacidade-titulo { font-size: 30px !important; font-weight: 700; }
+          .privacidade-subtitulo { font-size: 16px !important; line-height: 1.6 !important; }
+          .privacidade-aviso { padding: 14px !important; }
+          .privacidade-secoes { padding: 0 16px !important; }
+          .privacidade-secao { padding: 20px 0 !important; }
+          .privacidade-titulo-secao { font-size: 19px !important; line-height: 1.4; }
+          .privacidade-texto-secao { font-size: 16px !important; line-height: 1.7 !important; white-space: normal !important; }
+          .privacidade-rodape { padding: 28px 0 !important; }
+          .privacidade-voltar-rodape { width: 100%; min-height: 44px; }
+        }
+      `}</style>
     </main>
   );
 }
@@ -246,78 +241,40 @@ const styles = {
     margin: "0 auto",
     padding: "30px 24px 70px",
   },
-  introducao: {
-    marginBottom: 30,
-  },
+  introducao: { marginBottom: 30 },
   etiqueta: {
-    color: "#155eef",
-    fontSize: 12,
-    fontWeight: 800,
-    letterSpacing: 1.2,
-    marginBottom: 16,
+    color: "#155eef", fontSize: 12, fontWeight: 800,
+    letterSpacing: 1.2, marginBottom: 16,
   },
   titulo: {
-    fontSize: "clamp(30px, 5vw, 46px)",
-    lineHeight: 1.2,
-    letterSpacing: -1,
-    margin: "0 0 18px",
+    fontSize: "clamp(30px, 5vw, 46px)", lineHeight: 1.2,
+    letterSpacing: -1, margin: "0 0 18px",
   },
   subtitulo: {
-    fontSize: 17,
-    color: "#536174",
-    lineHeight: 1.8,
-    marginBottom: 18,
+    fontSize: 17, color: "#536174", lineHeight: 1.8, marginBottom: 18,
   },
-  data: {
-    fontSize: 13,
-    color: "#758195",
-  },
+  data: { fontSize: 13, color: "#758195" },
   aviso: {
-    padding: 20,
-    backgroundColor: "#fff8e8",
-    border: "1px solid #f0dca7",
-    borderRadius: 12,
-    color: "#665122",
-    fontSize: 14,
-    lineHeight: 1.8,
+    padding: 20, backgroundColor: "#fff8e8", border: "1px solid #f0dca7",
+    borderRadius: 12, color: "#665122", fontSize: 14, lineHeight: 1.8,
     marginBottom: 24,
   },
   secoes: {
-    backgroundColor: "#ffffff",
-    border: "1px solid #e6eaf0",
-    borderRadius: 16,
-    padding: "10px 28px",
+    backgroundColor: "#ffffff", border: "1px solid #e6eaf0",
+    borderRadius: 16, padding: "10px 28px",
   },
-  secao: {
-    padding: "25px 0",
-    borderBottom: "1px solid #edf0f4",
-  },
-  tituloSecao: {
-    fontSize: 20,
-    fontWeight: 750,
-    margin: "0 0 13px",
-  },
+  secao: { padding: "25px 0", borderBottom: "1px solid #edf0f4" },
+  tituloSecao: { fontSize: 20, fontWeight: 750, margin: "0 0 13px" },
   textoSecao: {
-    fontSize: 15,
-    lineHeight: 1.9,
-    color: "#4c596b",
-    margin: 0,
+    fontSize: 15, lineHeight: 1.9, color: "#4c596b", margin: 0,
     whiteSpace: "pre-line",
   },
   rodape: {
-    textAlign: "center",
-    padding: "40px 15px",
-    color: "#536174",
-    fontSize: 14,
+    textAlign: "center", padding: "40px 15px", color: "#536174", fontSize: 14,
   },
   botaoRodape: {
-    marginTop: 12,
-    padding: "12px 22px",
-    backgroundColor: "#172033",
-    color: "#ffffff",
-    border: "none",
-    borderRadius: 9,
-    cursor: "pointer",
-    fontWeight: 700,
+    marginTop: 12, padding: "12px 22px", backgroundColor: "#172033",
+    color: "#ffffff", border: "none", borderRadius: 9,
+    cursor: "pointer", fontWeight: 700,
   },
 };
