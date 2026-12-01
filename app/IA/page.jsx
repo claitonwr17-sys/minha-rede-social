@@ -9,6 +9,7 @@ const XANO_CONTAR_MENSAGENS_URL =
 
 export default function IA() {
   const router = useRouter();
+  const [menuMobileAberto, setMenuMobileAberto] = useState(false);
 
   const [mensagensNaoLidas, setMensagensNaoLidas] = useState(0);
 
@@ -97,18 +98,54 @@ export default function IA() {
   }, []);
 
   return (
-    <div style={{ display: "flex", backgroundColor: "#f5f5f7", minHeight: "100vh", fontFamily: "Inter, sans-serif", color: "#111" }}>
+    <div className="conrad-ia" style={{ display: "flex", backgroundColor: "#f5f5f7", minHeight: "100vh", fontFamily: "Inter, sans-serif", color: "#111" }}>
+      <style>{`
+        .conrad-ia .ci-header, .conrad-ia .ci-backdrop { display: none; }
+        @media (max-width: 767px) {
+          .conrad-ia { display: block !important; width: 100%; min-width: 0; }
+          .conrad-ia .ci-header { display: flex; position: fixed; inset: 0 0 auto; height: 60px; box-sizing: border-box; padding: 8px 12px; align-items: center; justify-content: space-between; gap: 8px; background: white; border-bottom: 1px solid #ddd; z-index: 1000; }
+          .conrad-ia .ci-brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: bold; white-space: nowrap; min-width: 0; }
+          .conrad-ia .ci-brand img { width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; }
+          .conrad-ia .ci-toggle { display: inline-flex; position: relative; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid #ddd; border-radius: 10px; background: white; color: #111; font-size: 24px; cursor: pointer; }
+          .conrad-ia .ci-badge { position: absolute; top: -5px; right: -4px; border-radius: 999px; background: #1877f2; color: white; font-size: 11px; min-width: 20px; padding: 2px 4px; }
+          .conrad-ia .ci-sidebar { display: none; top: 60px; bottom: 0; left: 0; width: min(300px, 86vw) !important; height: auto !important; padding: 12px !important; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; z-index: 999; }
+          .conrad-ia .ci-sidebar.ci-open { display: block; }
+          .conrad-ia .ci-sidebar-logo { display: none !important; }
+          .conrad-ia .ci-menu { gap: 8px !important; }
+          .conrad-ia .ci-menu > div { min-height: 44px; box-sizing: border-box; font-size: 16px !important; overflow-wrap: anywhere; }
+          .conrad-ia .ci-backdrop { display: block; position: fixed; inset: 60px 0 0; border: 0; background: rgba(0,0,0,.45); z-index: 998; }
+          .conrad-ia .ci-content { margin: 0 !important; padding: 72px 12px 24px !important; width: 100% !important; min-width: 0; box-sizing: border-box; }
+          .conrad-ia .ci-cards { gap: 14px !important; min-width: 0; max-width: 650px !important; }
+          .conrad-ia .ci-card { padding: 16px !important; min-width: 0; overflow-wrap: anywhere; box-sizing: border-box; }
+          .conrad-ia .ci-hero { gap: 12px !important; align-items: flex-start !important; }
+          .conrad-ia .ci-hero img { width: 44px !important; height: 44px !important; flex-shrink: 0; }
+          .conrad-ia .ci-hero h1 { font-size: 24px !important; line-height: 1.25; min-width: 0; }
+          .conrad-ia .ci-card h3 { font-size: 20px !important; }
+          .conrad-ia .ci-card p, .conrad-ia .ci-card ul { font-size: 16px !important; }
+        }
+      `}</style>
+      <header className="ci-header">
+        <div className="ci-brand">
+          <img src="/logo/logo-simbolo.png" alt="Logo do Conrad IA" />
+          <span>Conrad IA</span>
+        </div>
+        <button type="button" className="ci-toggle" aria-label={menuMobileAberto ? "Fechar menu" : "Abrir menu"} aria-expanded={menuMobileAberto} aria-controls="conrad-ia-menu" onClick={() => setMenuMobileAberto((aberto) => !aberto)}>
+          <span aria-hidden="true">{menuMobileAberto ? "✕" : "☰"}</span>
+          {mensagensNaoLidas > 0 && <span className="ci-badge" aria-label={`${mensagensNaoLidas} mensagens não lidas`}>{mensagensNaoLidas > 99 ? "99+" : mensagensNaoLidas}</span>}
+        </button>
+      </header>
+      {menuMobileAberto && <button type="button" className="ci-backdrop" aria-label="Fechar menu" onClick={() => setMenuMobileAberto(false)} />}
       {/* SIDEBAR */}
-      <div style={{ width: 260, backgroundColor: "white", borderRight: "1px solid #e5e5e5", padding: 30, position: "fixed", height: "100vh" }}>
+      <div id="conrad-ia-menu" className={`ci-sidebar ${menuMobileAberto ? "ci-open" : ""}`} style={{ width: 260, backgroundColor: "white", borderRight: "1px solid #e5e5e5", padding: 30, position: "fixed", height: "100vh" }}>
         {/* LOGO */}
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 50 }}>
-          <img src="/logo/logo-simbolo.png" alt="Conrad IA"style={{ width: 34, height: 34, objectFit: "contain" }} />
+        <div className="ci-sidebar-logo" style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 50 }}>
+          <img src="/logo/logo-simbolo.png" alt="Conrad IA" style={{ width: 34, height: 34, objectFit: "contain" }} />
           <h2 style={{ margin: 0, fontSize: 22 }}>Conrad IA</h2>
         </div>
         {/* MENU */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+        <div className="ci-menu" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div style={menuItem} onClick={() => router.push("/feed")}>🏠 Home</div>
-          <div style={menuItem}>
+          <div style={menuItem} onClick={() => setMenuMobileAberto(false)}>
             <img src="/logo/logo-simbolo.png" alt="IA" style={{ width: 24, height: 24, objectFit: "contain" }} />
             <span>IA</span>
           </div>
@@ -140,20 +177,20 @@ export default function IA() {
         </div>
       </div>
       {/* CONTEÚDO */}
-      <div style={{ marginLeft: 260, width: "100%", padding: 40, display: "flex", justifyContent: "center" }}>
-        <div style={{ width: "100%", maxWidth: 1200, display: "flex", flexDirection: "column", gap: 24 }}>
+      <div className="ci-content" style={{ marginLeft: 260, width: "100%", padding: 40, display: "flex", justifyContent: "center" }}>
+        <div className="ci-cards" style={{ width: "100%", maxWidth: 1200, display: "flex", flexDirection: "column", gap: 24 }}>
           {/* HERO */}
-          <div style={card}>
-            <div style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 20 }}>
-              <img src="/logo/logo-simbolo.png" alt="Conrad IA"style={{ width: 50, height: 50, objectFit: "contain" }} />
-             <h1 style={{ fontSize: 32, margin: 0, color: "#111" }}>Conrad IA – Sua Consciência Digital</h1>
+          <div className="ci-card" style={card}>
+            <div className="ci-hero" style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 20 }}>
+              <img src="/logo/logo-simbolo.png" alt="Conrad IA" style={{ width: 50, height: 50, objectFit: "contain" }} />
+              <h1 style={{ fontSize: 32, margin: 0, color: "#111" }}>Conrad IA – Sua Consciência Digital</h1>
             </div>
             <p style={text}>Conrad IA é uma rede social de inteligência artificial que ajuda você a pensar antes de postar.</p>
             <p style={text}>Ele analisa o sentimento do texto e gera uma resposta humanizada.</p>
             <p style={text}>Com Google Cloud e Gemini AI, funciona como uma consciência digital.</p>
           </div>
           {/* POR QUE USAR */}
-          <div style={card}>
+          <div className="ci-card" style={card}>
             <h3 style={title}>🌍 Por que usar o Conrad IA</h3>
             <ul style={list}>
               <li>Um simples post pode gerar grandes impactos</li>
@@ -163,7 +200,7 @@ export default function IA() {
             </ul>
           </div>
           {/* COMO FUNCIONA */}
-          <div style={card}>
+          <div className="ci-card" style={card}>
             <h3 style={title}>⚙️ Como funciona</h3>
             <ul style={list}>
               <li>Você digita sua postagem</li>
@@ -173,7 +210,7 @@ export default function IA() {
             </ul>
           </div>
           {/* BENEFÍCIOS */}
-          <div style={card}>
+          <div className="ci-card" style={card}>
             <h3 style={title}>🌟 Benefícios</h3>
             <ul style={list}>
               <li>Evita posts impulsivos</li>
