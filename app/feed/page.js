@@ -1,4 +1,3 @@
-
 "use client";
 
 import "@fontsource/inter";
@@ -21,6 +20,7 @@ export default function Pag2() {
   const [textoPendente, setTextoPendente] = useState("");
 
   const [hoverItem, setHoverItem] = useState("");
+  const [menuMobileAberto, setMenuMobileAberto] = useState(false);
   const [mensagensNaoLidas, setMensagensNaoLidas] = useState(0);
 
   // Contador geral: uma consulta por vez, somente com a página visível.
@@ -360,10 +360,42 @@ useEffect(() => {
   }
 
   return (
-    <div style={styles.page}>
+    <div className="conrad-home" style={styles.page}>
+      <style>{`
+        .conrad-home .ch-menu-toggle, .conrad-home .ch-menu-backdrop { display: none; }
+        @media (max-width: 767px) {
+          .conrad-home { display: block !important; width: 100%; min-width: 0; }
+          .conrad-home .ch-navbar { height: 114px !important; padding: 8px 12px !important; box-sizing: border-box; display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 44px 42px; gap: 8px; }
+          .conrad-home .ch-logo { min-width: 0; white-space: nowrap; }
+          .conrad-home .ch-menu-toggle { display: inline-flex; position: relative; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #ddd; border-radius: 10px; background: white; color: #111; font-size: 24px; cursor: pointer; }
+          .conrad-home .ch-menu-badge { position: absolute; top: -5px; right: -4px; border-radius: 999px; background: #1877f2; color: white; font-size: 11px; min-width: 20px; padding: 2px 4px; }
+          .conrad-home .ch-search-area { grid-column: 1 / -1; width: 100% !important; max-width: none !important; min-width: 0; }
+          .conrad-home .ch-search { font-size: 16px; height: 42px; }
+          .conrad-home .ch-results { width: 100% !important; max-height: min(360px, 50dvh) !important; box-sizing: border-box; }
+          .conrad-home .ch-sidebar { display: none; top: 114px; bottom: 0; width: min(300px, 86vw) !important; height: auto !important; padding: 12px !important; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; z-index: 999; }
+          .conrad-home .ch-sidebar.ch-open { display: block; }
+          .conrad-home .ch-menu-backdrop { display: block; position: fixed; inset: 114px 0 0; border: 0; background: rgba(0,0,0,.45); z-index: 998; }
+          .conrad-home .ch-feed { margin: 0 !important; padding: 126px 12px 24px !important; width: 100% !important; max-width: 650px !important; min-width: 0; box-sizing: border-box; margin-inline: auto !important; }
+          .conrad-home .ch-card, .conrad-home .ch-post { padding: 14px !important; min-width: 0; overflow-wrap: anywhere; }
+          .conrad-home .ch-textarea { box-sizing: border-box; display: block; }
+          .conrad-home .ch-publish { width: 100%; min-height: 44px; }
+          .conrad-home .ch-author { display: flex; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+          .conrad-home .ch-author img { flex-shrink: 0; }
+          .conrad-home .ch-actions { gap: 6px !important; }
+          .conrad-home .ch-action { padding: 10px 9px !important; font-size: 13px !important; min-height: 44px; max-width: 100%; }
+          .conrad-home .ch-overlay { padding: 12px; box-sizing: border-box; }
+          .conrad-home .ch-modal, .conrad-home .ch-comments { width: 100% !important; max-width: 500px; max-height: 85vh; max-height: 85dvh; padding: 16px !important; box-sizing: border-box; overflow-y: auto; overflow-wrap: anywhere; }
+          .conrad-home .ch-comments-list { min-height: 0; }
+          .conrad-home .ch-comment-area { min-width: 0; gap: 6px !important; }
+          .conrad-home .ch-comment-input { min-width: 0; font-size: 16px; }
+          .conrad-home .ch-modal-buttons { gap: 8px; flex-wrap: wrap; }
+          .conrad-home .ch-send { flex-shrink: 0; min-height: 44px; }
+        }
+      `}</style>
+
       {/* NAVBAR */}
-      <div style={styles.navbar}>
-        <div style={styles.logoArea}>
+      <div className="ch-navbar" style={styles.navbar}>
+        <div className="ch-logo" style={styles.logoArea}>
           <img
             src="/logo/logo-simbolo.png"
             style={styles.logoImage}
@@ -373,15 +405,31 @@ useEffect(() => {
         <span style={styles.logoText}>Conrad IA</span>
         </div>
 
+        <button
+          type="button"
+          className="ch-menu-toggle"
+          aria-label={menuMobileAberto ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={menuMobileAberto}
+          aria-controls="conrad-home-menu"
+          onClick={() => { setMenuMobileAberto(!menuMobileAberto); setMostrarResultados(false); }}
+        >
+          <span aria-hidden="true">{menuMobileAberto ? "✕" : "☰"}</span>
+          {mensagensNaoLidas > 0 && (
+            <span className="ch-menu-badge" aria-label={`${mensagensNaoLidas} mensagens não lidas`}>
+              {mensagensNaoLidas > 99 ? "99+" : mensagensNaoLidas}
+            </span>
+          )}
+        </button>
+
         {/* PESQUISA DE USUÁRIOS */}
-<div ref={areaPesquisaRef} style={styles.searchArea}>
+<div ref={areaPesquisaRef} className="ch-search-area" style={styles.searchArea}>
 
   <input
     type="search"
     placeholder="Pesquisar usuários"
     aria-label="Pesquisar usuários"
     autoComplete="off"
-    style={styles.search}
+    className="ch-search" style={styles.search}
     value={buscaUsuarios}
     onChange={(e) => {
       setBuscaUsuarios(e.target.value);
@@ -398,7 +446,7 @@ useEffect(() => {
   {mostrarResultados && buscaUsuarios.trim() !== "" && (
 
     <div
-      style={styles.resultadosPesquisa}
+      className="ch-results" style={styles.resultadosPesquisa}
       role="status"
       aria-live="polite"
     >
@@ -485,8 +533,16 @@ useEffect(() => {
 </div>
       </div>
 
+      {menuMobileAberto && (
+        <button type="button" className="ch-menu-backdrop" aria-label="Fechar menu" onClick={() => setMenuMobileAberto(false)} />
+      )}
       {/* SIDEBAR */}
-      <div style={styles.sidebar}>
+      <div
+        id="conrad-home-menu"
+        className={`ch-sidebar ${menuMobileAberto ? "ch-open" : ""}`}
+        style={styles.sidebar}
+        onClick={() => setMenuMobileAberto(false)}
+      >
         <div
           style={{
             ...styles.sidebarItem,
@@ -626,17 +682,17 @@ useEffect(() => {
       </div>
 
       {/* FEED */}
-      <div style={styles.feed}>
+      <div className="ch-feed" style={styles.feed}>
         {/* CARD PUBLICAÇÃO */}
-        <div style={styles.card}>
+        <div className="ch-card" style={styles.card}>
           <textarea
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             placeholder="No que você está pensando?"
-            style={styles.textarea}
+            className="ch-textarea" style={styles.textarea}
           />
 
-          <button onClick={publicarPost} style={styles.postButton}>
+          <button onClick={publicarPost} className="ch-publish" style={styles.postButton}>
             {loading ? "Analisando..." : "Publicar"}
           </button>
         </div>
@@ -644,8 +700,8 @@ useEffect(() => {
         {posts
           .filter((post) => post.texto && post.texto.trim() !== "")
           .map((post) => (
-            <div key={post.id} style={styles.postCard}>
-              <div style={styles.aiHeader}>
+            <div key={post.id} className="ch-post" style={styles.postCard}>
+              <div className="ch-author" style={styles.aiHeader}>
   {post._perfis?.[0]?.foto_perfil ? (
     <img
       src={post._perfis[0].foto_perfil}
@@ -672,10 +728,10 @@ useEffect(() => {
                   : JSON.stringify(post.texto)}
               </div>
 
-              <div style={styles.actions}>
+              <div className="ch-actions" style={styles.actions}>
                 <button
                   type="button"
-                  style={styles.actionButton}
+                  className="ch-action" style={styles.actionButton}
                   onClick={() => reagirPost(post.id, "curtir")}
                 >
                   👍🏿 Curtir {post.curtir || 0}
@@ -683,7 +739,7 @@ useEffect(() => {
 
                 <button
                   type="button"
-                  style={styles.actionButton}
+                  className="ch-action" style={styles.actionButton}
                   onClick={() => reagirPost(post.id, "amei")}
                 >
                   🖤 Amei {post.amei || 0}
@@ -691,7 +747,7 @@ useEffect(() => {
 
                 <button
                   type="button"
-                  style={styles.actionButton}
+                  className="ch-action" style={styles.actionButton}
                   onClick={() => {
                     setPostSelecionado(post);
                     setComentariosAberto(true);
@@ -706,8 +762,8 @@ useEffect(() => {
 
       {/* MODAL COMENTÁRIOS */}
       {comentariosAberto && postSelecionado && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.commentsModal}>
+        <div className="ch-overlay" style={styles.modalOverlay}>
+          <div className="ch-comments" style={styles.commentsModal}>
             <div style={styles.commentsHeader}>
               <span>Comentários</span>
 
@@ -719,7 +775,7 @@ useEffect(() => {
               </button>
             </div>
 
-            <div style={styles.commentsList}>
+            <div className="ch-comments-list" style={styles.commentsList}>
               {postSelecionado.comentarios?.map((comentario, index) => (
                 <div key={index} style={styles.comment}>
                   💬 {comentario}
@@ -727,17 +783,17 @@ useEffect(() => {
               ))}
             </div>
 
-            <div style={styles.commentInputArea}>
+            <div className="ch-comment-area" style={styles.commentInputArea}>
               <input
                 type="text"
                 placeholder="Digite um comentário..."
                 value={texto}
                 onChange={(e) => setTexto(e.target.value)}
-                style={styles.commentInput}
+                className="ch-comment-input" style={styles.commentInput}
               />
 
               <button
-                style={styles.sendButton}
+                className="ch-send" style={styles.sendButton}
                 onClick={async () => {
                   if (!texto.trim()) return;
 
@@ -788,13 +844,13 @@ useEffect(() => {
 
       {/* MODAL IA */}
       {mostrarModal && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.modal}>
+        <div className="ch-overlay" style={styles.modalOverlay}>
+          <div className="ch-modal" style={styles.modal}>
            <div style={styles.modalTitle}>Conrad IA</div>
 
-            <div style={styles.modalText}>{respostaIA}</div>
+            <div className="ch-modal-text" style={styles.modalText}>{respostaIA}</div>
 
-            <div style={styles.modalButtons}>
+            <div className="ch-modal-buttons" style={styles.modalButtons}>
               <button
                 onClick={() => setMostrarModal(false)}
                 style={styles.cancelButton}
