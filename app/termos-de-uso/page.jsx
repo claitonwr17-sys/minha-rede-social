@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -195,9 +194,9 @@ export default function TermosDeUso() {
   ];
 
   return (
-    <main style={styles.pagina}>
-      <header style={styles.cabecalho}>
-        <div style={styles.marca}>
+    <main className="termos-pagina" style={styles.pagina}>
+      <header className="termos-cabecalho" style={styles.cabecalho}>
+        <div className="termos-marca" style={styles.marca}>
           <img
             src="/logo/logo-simbolo.png"
             alt="Logo Conrad IA"
@@ -212,24 +211,24 @@ export default function TermosDeUso() {
 
         <button
           type="button"
-          style={styles.botaoVoltar}
+          className="termos-voltar" style={styles.botaoVoltar}
           onClick={() => router.back()}
         >
           ← Voltar ao site
         </button>
       </header>
 
-      <div style={styles.conteudo}>
-        <div style={styles.introducao}>
+      <div className="termos-conteudo" style={styles.conteudo}>
+        <div className="termos-introducao" style={styles.introducao}>
           <div style={styles.etiqueta}>
             REGRAS E CONDIÇÕES DE UTILIZAÇÃO
           </div>
 
-          <h1 style={styles.titulo}>
+          <h1 className="termos-titulo" style={styles.titulo}>
             Termos de Uso
           </h1>
 
-          <p style={styles.subtitulo}>
+          <p className="termos-subtitulo" style={styles.subtitulo}>
             Conheça as regras para utilizar o Conrad IA,
             publicar conteúdos, interagir com outros
             usuários e utilizar os recursos de
@@ -241,7 +240,7 @@ export default function TermosDeUso() {
           </p>
         </div>
 
-        <div style={styles.aviso}>
+        <div className="termos-aviso" style={styles.aviso}>
           <strong>Documento em preparação.</strong>{" "}
           Estes Termos de Uso ainda precisam de revisão
           antes de sua publicação definitiva, especialmente
@@ -249,25 +248,25 @@ export default function TermosDeUso() {
           efetivamente disponíveis e ao canal de contato.
         </div>
 
-        <div style={styles.secoes}>
+        <div className="termos-secoes" style={styles.secoes}>
           {secoes.map((secao, indice) => (
-            <section key={indice} style={styles.secao}>
-              <h2 style={styles.tituloSecao}>
+            <section key={indice} className="termos-secao" style={styles.secao}>
+              <h2 className="termos-titulo-secao" style={styles.tituloSecao}>
                 {secao.titulo}
               </h2>
 
-              <p style={styles.textoSecao}>
+              <p className="termos-texto-secao" style={styles.textoSecao}>
                 {secao.texto}
               </p>
             </section>
           ))}
 
-          <section style={styles.secaoFinal}>
-            <h2 style={styles.tituloSecao}>
+          <section className="termos-secao" style={styles.secaoFinal}>
+            <h2 className="termos-titulo-secao" style={styles.tituloSecao}>
               Política de Privacidade
             </h2>
 
-            <p style={styles.textoSecao}>
+            <p className="termos-texto-secao" style={styles.textoSecao}>
               Para saber como seus dados pessoais são
               tratados, consulte nossa Política de
               Privacidade.
@@ -275,7 +274,7 @@ export default function TermosDeUso() {
 
             <button
               type="button"
-              style={styles.botaoPolitica}
+              className="termos-botao-politica" style={styles.botaoPolitica}
               onClick={() =>
                 router.push("/politica-de-privacidade")
               }
@@ -285,7 +284,7 @@ export default function TermosDeUso() {
           </section>
         </div>
 
-        <footer style={styles.rodape}>
+        <footer className="termos-rodape" style={styles.rodape}>
           <strong>Conrad IA</strong>
 
           <p>
@@ -296,13 +295,39 @@ export default function TermosDeUso() {
 
           <button
             type="button"
-            style={styles.botaoRodape}
+            className="termos-voltar-rodape" style={styles.botaoRodape}
             onClick={() => router.back()}
           >
             Voltar ao site
           </button>
         </footer>
       </div>
+    <style>{`
+        @media (max-width: 767px) {
+          .termos-pagina { overflow-wrap: anywhere; }
+          .termos-cabecalho {
+            padding: 12px !important;
+            gap: 10px !important;
+            background: #fff;
+            border-bottom: 1px solid #ddd;
+          }
+          .termos-marca { gap: 8px !important; font-size: 18px !important; }
+          .termos-marca img { width: 40px !important; height: 40px !important; flex-shrink: 0; }
+          .termos-voltar { min-height: 44px; padding: 10px 12px !important; }
+          .termos-conteudo { padding: 24px 12px 32px !important; box-sizing: border-box; }
+          .termos-introducao { margin-bottom: 24px !important; }
+          .termos-titulo { font-size: 30px !important; font-weight: 700; }
+          .termos-subtitulo { font-size: 16px !important; line-height: 1.6 !important; }
+          .termos-aviso { padding: 14px !important; }
+          .termos-secoes { padding: 0 16px !important; }
+          .termos-secao { padding: 20px 0 !important; }
+          .termos-titulo-secao { font-size: 19px !important; line-height: 1.4; }
+          .termos-texto-secao { font-size: 16px !important; line-height: 1.7 !important; white-space: pre-line !important; }
+          .termos-botao-politica { width: 100%; min-height: 44px; overflow-wrap: anywhere; }
+          .termos-rodape { padding: 28px 0 !important; }
+          .termos-voltar-rodape { width: 100%; min-height: 44px; }
+        }
+      `}</style>
     </main>
   );
 }
