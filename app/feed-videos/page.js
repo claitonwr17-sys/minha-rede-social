@@ -172,7 +172,7 @@ function ResultadoAnaliseVideo({
 
   return (
     <div
-      style={
+      className="cv-analysis" style={
         publicado
           ? styles.painelAnalisePublicada
           : styles.painelAnalise
@@ -187,7 +187,7 @@ function ResultadoAnaliseVideo({
       {interpretacao ? (
         <div style={styles.blocoAnalise}>
           <h4 style={styles.subtituloAnalise}>
-            Interpretação do Conrad AI
+            Interpretação do Conrad IA
           </h4>
 
           <p style={styles.textoAnalise}>
@@ -412,7 +412,7 @@ function PesquisaUsuariosVideos() {
   };
 
   return (
-    <div ref={areaRef} style={estilos.area}>
+    <div ref={areaRef} className="cv-search-area" style={estilos.area}>
       <input
         type="search"
         placeholder="Pesquisar usuários"
@@ -429,12 +429,12 @@ function PesquisaUsuariosVideos() {
             setMostrarResultados(false);
           }
         }}
-        style={estilos.input}
+        className="cv-search" style={estilos.input}
       />
 
       {mostrarResultados && busca.trim() !== "" && (
         <div
-          style={estilos.resultados}
+          className="cv-results" style={estilos.resultados}
           role="status"
           aria-live="polite"
         >
@@ -496,6 +496,7 @@ function PesquisaUsuariosVideos() {
 
 export default function FeedVideos() {
   const router = useRouter();
+  const [menuMobileAberto, setMenuMobileAberto] = useState(false);
 
   const [mensagensNaoLidas, setMensagensNaoLidas] = useState(0);
 
@@ -1681,10 +1682,72 @@ export default function FeedVideos() {
   // =====================================================
 
   return (
-    <div style={styles.page}>
+    <div className="conrad-videos" style={styles.page}>
+      <style>{`
+        .conrad-videos .cv-mobile-bar, .conrad-videos .cv-menu-backdrop { display: none; }
+        @media (max-width: 767px) {
+          .conrad-videos { display: block !important; width: 100%; min-width: 0; }
+          .conrad-videos .cv-mobile-bar { display: flex; position: fixed; top: 0; left: 0; right: 0; height: 60px; padding: 8px 12px; box-sizing: border-box; align-items: center; justify-content: space-between; background: white; z-index: 1000; }
+          .conrad-videos .cv-mobile-logo { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: bold; white-space: nowrap; }
+          .conrad-videos .cv-mobile-logo img { width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; }
+          .conrad-videos .cv-menu-toggle { display: inline-flex; position: relative; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #ddd; border-radius: 10px; background: white; color: #111; font-size: 24px; cursor: pointer; }
+          .conrad-videos .cv-menu-badge { position: absolute; top: -5px; right: -4px; border-radius: 999px; background: #1877f2; color: white; font-size: 11px; min-width: 20px; padding: 2px 4px; }
+          .conrad-videos .cv-search-row { position: fixed; top: 60px; left: 0; right: 0; height: 54px; box-sizing: border-box; padding: 0 12px 12px !important; margin: 0 !important; background: white; border-bottom: 1px solid #ddd; z-index: 1000; }
+          .conrad-videos .cv-search-area { width: 100% !important; min-width: 0; }
+          .conrad-videos .cv-search { font-size: 16px !important; height: 42px; }
+          .conrad-videos .cv-results { width: 100% !important; max-height: min(350px, 50dvh) !important; box-sizing: border-box; }
+          .conrad-videos .cv-sidebar { display: none !important; position: fixed !important; left: 0; top: 114px !important; bottom: 0; width: min(300px, 86vw) !important; height: auto !important; padding: 12px !important; gap: 0 !important; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; z-index: 999; }
+          .conrad-videos .cv-sidebar.cv-open { display: block !important; }
+          .conrad-videos .cv-desktop-logo { display: none !important; }
+          .conrad-videos .cv-menu-item { padding: 12px 14px !important; margin-bottom: 8px; min-height: 44px; box-sizing: border-box; }
+          .conrad-videos .cv-logout { width: auto !important; padding: 12px 16px !important; font-weight: bold; }
+          .conrad-videos .cv-menu-backdrop { display: block; position: fixed; inset: 114px 0 0; border: 0; background: rgba(0,0,0,.45); z-index: 998; }
+          .conrad-videos .cv-content { margin: 0 auto !important; padding: 126px 12px 24px !important; width: 100%; max-width: 650px; min-width: 0; box-sizing: border-box; }
+          .conrad-videos .cv-feed { width: 100%; min-width: 0; }
+          .conrad-videos .cv-menu { gap: 0 !important; }
+          .conrad-videos .cv-menu-item { font-size: 16px !important; transform: none !important; }
+          .conrad-videos .cv-logout { display: inline-block; border-radius: 10px; font-size: 16px !important; align-self: flex-start; }
+          .conrad-videos .cv-titulo { padding: 14px !important; font-size: 23px !important; margin-bottom: 12px !important; }
+          .conrad-videos .cv-card { width: 100%; box-sizing: border-box; min-width: 0; padding: 14px !important; overflow-wrap: anywhere; }
+          .conrad-videos .cv-upload { display: flex !important; width: 100%; min-height: 48px; align-items: center; justify-content: center; box-sizing: border-box; font-size: 16px !important; text-align: center; }
+          .conrad-videos .cv-video { max-width: 100%; height: auto; object-fit: contain; border-radius: 10px; }
+          .conrad-videos .cv-user { min-width: 0; overflow-wrap: anywhere; }
+          .conrad-videos .cv-user > div { min-width: 0; }
+          .conrad-videos .cv-user > img { flex-shrink: 0; }
+          .conrad-videos .cv-actions { gap: 8px !important; justify-content: flex-start !important; }
+          .conrad-videos .cv-actions > button { min-height: 44px; max-width: 100%; padding: 10px 12px !important; white-space: normal; overflow-wrap: anywhere; }
+          .conrad-videos .cv-preview-actions > button { flex: 1 1 130px; min-height: 44px; padding: 12px !important; }
+          .conrad-videos .cv-analysis { padding: 14px !important; min-width: 0; overflow-wrap: anywhere; }
+          .conrad-videos .cv-comment { padding: 12px !important; min-width: 0; }
+          .conrad-videos .cv-comment-form { gap: 8px !important; }
+          .conrad-videos .cv-comment-input { min-width: 0 !important; width: 100%; box-sizing: border-box; font-size: 16px !important; min-height: 44px; flex: 1 1 150px !important; }
+          .conrad-videos .cv-comment-form > button { min-height: 44px; }
+          .conrad-videos .cv-publications-title { font-size: 21px !important; }
+        }
+      `}</style>
+      <header className="cv-mobile-bar">
+        <div className="cv-mobile-logo">
+          <img src="/logo/logo-simbolo.png" alt="Logo" />
+          <span>Conrad IA</span>
+        </div>
+        <button type="button" className="cv-menu-toggle"
+          aria-label={menuMobileAberto ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={menuMobileAberto} aria-controls="conrad-videos-menu"
+          onClick={() => setMenuMobileAberto((aberto) => !aberto)}>
+          <span aria-hidden="true">{menuMobileAberto ? "✕" : "☰"}</span>
+          {mensagensNaoLidas > 0 && (
+            <span className="cv-menu-badge" aria-label={`${mensagensNaoLidas} mensagens não lidas`}>
+              {mensagensNaoLidas > 99 ? "99+" : mensagensNaoLidas}
+            </span>
+          )}
+        </button>
+      </header>
+      {menuMobileAberto && (
+        <button type="button" className="cv-menu-backdrop" aria-label="Fechar menu" onClick={() => setMenuMobileAberto(false)} />
+      )}
       {/* MENU LATERAL */}
-      <div style={styles.sidebar}>
-        <div style={styles.logo}>
+      <div id="conrad-videos-menu" className={`cv-sidebar ${menuMobileAberto ? "cv-open" : ""}`} style={styles.sidebar} onClick={() => setMenuMobileAberto(false)}>
+        <div className="cv-desktop-logo" style={styles.logo}>
           <img
             src="/logo/logo-simbolo.png"
             alt="Conrad IA"
@@ -1693,7 +1756,7 @@ export default function FeedVideos() {
           <span>Conrad IA</span>
         </div>
 
-        <div style={styles.menu}>
+        <div className="cv-menu" style={styles.menu}>
           {itensMenu.slice(0, 4).map((item) => (
             <Link
               key={item.id}
@@ -1701,7 +1764,7 @@ export default function FeedVideos() {
               style={{ textDecoration: "none" }}
             >
               <div
-                style={{
+                className="cv-menu-item" style={{
                   ...styles.menuItem,
                   ...(hoverItem === item.id
                     ? styles.menuHover
@@ -1732,7 +1795,7 @@ export default function FeedVideos() {
             </Link>
           ))}
 
-          <div style={styles.menuAtivo}>
+          <div className="cv-menu-item" style={styles.menuAtivo}>
             🎬 Feed de vídeos
           </div>
 
@@ -1743,7 +1806,7 @@ export default function FeedVideos() {
               style={{ textDecoration: "none" }}
             >
               <div
-                style={{
+                className="cv-menu-item" style={{
                   ...styles.menuItem,
                   ...(hoverItem === item.id
                     ? styles.menuHover
@@ -1771,7 +1834,7 @@ export default function FeedVideos() {
           ))}
 
           <div
-            style={{
+            className="cv-logout" style={{
               ...styles.logout,
               ...(hoverItem === "logout"
                 ? styles.logoutHover
@@ -1791,10 +1854,10 @@ export default function FeedVideos() {
       </div>
 
       {/* CONTEÚDO */}
-<div style={styles.content}>
+<div className="cv-content" style={styles.content}>
 
   {/* PESQUISA DE USUÁRIOS */}
-  <div
+  <div className="cv-search-row"
     style={{
       display: "flex",
       justifyContent: "flex-end",
@@ -1805,14 +1868,14 @@ export default function FeedVideos() {
     <PesquisaUsuariosVideos />
   </div>
 
-  <div style={styles.feed}>
-    <div style={styles.titulo}>
+  <div className="cv-feed" style={styles.feed}>
+    <div className="cv-titulo" style={styles.titulo}>
       Feed de vídeos
     </div>
 
           {/* PUBLICAR VÍDEO */}
-          <div style={styles.postCard}>
-            <div style={styles.usuario}>
+          <div className="cv-card" style={styles.postCard}>
+            <div className="cv-user" style={styles.usuario}>
               <Avatar
                 foto={obterUrlFoto(
                   perfilAtual?.foto_perfil
@@ -1833,7 +1896,7 @@ export default function FeedVideos() {
               </div>
             </div>
 
-            <label style={styles.botaoVideo}>
+            <label className="cv-upload" style={styles.botaoVideo}>
               🎥 Escolher vídeo
 
               <input
@@ -1859,11 +1922,11 @@ export default function FeedVideos() {
                   src={videoSelecionado}
                   controls
                   playsInline
-                  style={styles.video}
+                  className="cv-video" style={styles.video}
                 />
               </div>
 
-              <div style={styles.acoesVideo}>
+              <div className="cv-preview-actions" style={styles.acoesVideo}>
                 <button
                   type="button"
                   style={styles.botaoPublicar}
@@ -1913,7 +1976,7 @@ export default function FeedVideos() {
 
               {analisandoVideo && (
                 <div
-                  style={styles.painelAnalise}
+                  className="cv-analysis" style={styles.painelAnalise}
                   role="status"
                 >
                   <h3 style={styles.tituloAnalise}>
@@ -1952,7 +2015,7 @@ export default function FeedVideos() {
           
          {/* VÍDEOS PUBLICADOS */}
 <div style={styles.secaoPublicacoes}>
-  <div style={styles.tituloPublicacoes}>
+  <div className="cv-publications-title" style={styles.tituloPublicacoes}>
     <span>Vídeos publicados</span>
   </div>
 
@@ -1979,7 +2042,7 @@ export default function FeedVideos() {
             {!carregandoVideos &&
               !erroFeed &&
               videos.length === 0 && (
-                <div style={styles.postCard}>
+                <div className="cv-card" style={styles.postCard}>
                   <p style={styles.mensagem}>
                     Ainda não há vídeos publicados.
                   </p>
@@ -2019,10 +2082,10 @@ export default function FeedVideos() {
                 return (
                   <div
                     key={id}
-                    style={styles.publicacaoCard}
+                    className="cv-card" style={styles.publicacaoCard}
                   >
                     {/* AUTOR REAL */}
-                    <div style={styles.usuario}>
+                    <div className="cv-user" style={styles.usuario}>
                       <Avatar foto={autor.foto} />
 
                       <div>
@@ -2051,7 +2114,7 @@ export default function FeedVideos() {
                       controls
                       playsInline
                       preload="metadata"
-                      style={styles.video}
+                      className="cv-video" style={styles.video}
                     />
 
                     {item.legenda && (
@@ -2062,7 +2125,7 @@ export default function FeedVideos() {
 
                     {/* INTERAÇÕES */}
                     <div
-                      style={styles.interacoesVideo}
+                      className="cv-actions" style={styles.interacoesVideo}
                     >
                       <button
                         type="button"
@@ -2151,9 +2214,7 @@ export default function FeedVideos() {
                     {/* ANÁLISE EM ANDAMENTO */}
                     {analisandoPublicacao && (
                       <div
-                        style={
-                          styles.painelAnalisePublicada
-                        }
+                        className="cv-analysis" style={styles.painelAnalisePublicada}
                         role="status"
                       >
                         <h3
@@ -2225,7 +2286,7 @@ export default function FeedVideos() {
                       item.id
                     ] && (
                       <div
-                        style={styles.areaComentarios}
+                        className="cv-comment" style={styles.areaComentarios}
                       >
                         <div
                           style={
@@ -2268,9 +2329,7 @@ export default function FeedVideos() {
                         </div>
 
                         <div
-                          style={
-                            styles.formComentario
-                          }
+                          className="cv-comment-form" style={styles.formComentario}
                         >
                           <input
                             type="text"
@@ -2290,9 +2349,7 @@ export default function FeedVideos() {
                                 })
                               )
                             }
-                            style={
-                              styles.inputComentario
-                            }
+                            className="cv-comment-input" style={styles.inputComentario}
                             disabled={
                               !!atualizandoInteracao[
                                 item.id
