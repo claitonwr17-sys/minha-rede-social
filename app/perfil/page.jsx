@@ -1282,6 +1282,15 @@ function ListaAmigosPerfil({ usuarioId }) {
 
 export default function Perfil() {
   const router = useRouter();
+  const [menuMobileAberto, setMenuMobileAberto] = useState(false);
+  useEffect(() => {
+    if (!menuMobileAberto) return;
+    function fecharComEscape(evento) {
+      if (evento.key === "Escape") setMenuMobileAberto(false);
+    }
+    window.addEventListener("keydown", fecharComEscape);
+    return () => window.removeEventListener("keydown", fecharComEscape);
+  }, [menuMobileAberto]);
 
   const [mensagensNaoLidas, setMensagensNaoLidas] = useState(0);
 
@@ -2037,10 +2046,10 @@ async function buscarTotalAmigos(usuarioId) {
     return (
       <div
         key={`${post.tipo}-${post.id}`}
-        style={styles.postCard}
+        className="cp-post" style={styles.postCard}
       >
         {post.tipo === "texto" && (
-          <div style={styles.postTexto}>
+          <div className="cp-post-text" style={styles.postTexto}>
             {post.texto}
           </div>
         )}
@@ -2064,7 +2073,7 @@ async function buscarTotalAmigos(usuarioId) {
             />
 
             {post.legenda && (
-              <p style={styles.postTexto}>
+              <p className="cp-post-text" style={styles.postTexto}>
                 {post.legenda}
               </p>
             )}
@@ -2079,18 +2088,77 @@ async function buscarTotalAmigos(usuarioId) {
   // =====================================================
 
   return (
-    <div style={styles.page}>
-      <aside style={styles.sidebar}>
+    <div className="conrad-perfil" style={styles.page}>
+      <style>{`
+        .conrad-perfil .cp-header, .conrad-perfil .cp-backdrop { display: none; }
+        @media (max-width: 767px) {
+          .conrad-perfil { display: block !important; width: 100%; min-width: 0; }
+          .conrad-perfil .cp-header { display: flex; position: fixed; inset: 0 0 auto; height: 60px; box-sizing: border-box; padding: 8px 12px; align-items: center; justify-content: space-between; gap: 8px; background: white; border-bottom: 1px solid #ddd; z-index: 1000; }
+          .conrad-perfil .cp-brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: bold; white-space: nowrap; }
+          .conrad-perfil .cp-brand img { width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; }
+          .conrad-perfil .cp-toggle { display: inline-flex; position: relative; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid #ddd; border-radius: 10px; background: white; color: #111; font-size: 24px; cursor: pointer; }
+          .conrad-perfil .cp-badge { position: absolute; top: -5px; right: -4px; border-radius: 999px; background: #1877f2; color: white; font-size: 11px; min-width: 20px; padding: 2px 4px; }
+          .conrad-perfil .cp-sidebar { display: none !important; position: fixed; top: 60px; bottom: 0; left: 0; width: min(300px, 86vw) !important; height: auto; padding: 12px !important; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; z-index: 999; }
+          .conrad-perfil .cp-sidebar.cp-open { display: block !important; }
+          .conrad-perfil .cp-logo { display: none !important; }
+          .conrad-perfil .cp-menu { gap: 8px !important; }
+          .conrad-perfil .cp-menu a > div, .conrad-perfil .cp-menu > div { font-size: 16px !important; min-height: 44px; padding: 12px 14px !important; box-sizing: border-box; }
+          .conrad-perfil .cp-logout { margin-top: 16px; font-size: 16px !important; }
+          .conrad-perfil .cp-backdrop { display: block; position: fixed; inset: 60px 0 0; border: 0; background: rgba(0,0,0,.45); z-index: 998; }
+          .conrad-perfil .cp-content { width: 100%; min-width: 0; padding: 72px 12px 24px !important; box-sizing: border-box; }
+          .conrad-perfil .cp-navbar { padding: 0 !important; background: transparent !important; margin-bottom: 12px !important; }
+          .conrad-perfil .cp-navbar > div { width: 100% !important; }
+          .conrad-perfil .cp-navbar input { font-size: 16px !important; }
+          .conrad-perfil .cp-card { border-radius: 16px !important; overflow-wrap: anywhere; }
+          .conrad-perfil .cp-banner { height: 160px !important; }
+          .conrad-perfil .cp-cover { right: 10px !important; bottom: 10px !important; font-size: 13px; padding: 10px !important; }
+          .conrad-perfil .cp-avatar-area { margin-left: 14px !important; margin-top: -32px !important; }
+          .conrad-perfil .cp-avatar { width: 100px !important; height: 100px !important; font-size: 42px !important; box-sizing: border-box; }
+          .conrad-perfil .cp-info { padding: 14px 16px 0 !important; flex-direction: column; align-items: stretch !important; gap: 12px !important; }
+          .conrad-perfil .cp-nome { font-size: 26px !important; }
+          .conrad-perfil .cp-usuario { font-size: 16px !important; }
+          .conrad-perfil .cp-info button { max-width: 100%; min-height: 44px; font-size: 16px !important; }
+          .conrad-perfil .cp-info > button { width: 100%; }
+          .conrad-perfil .cp-bio { font-size: 16px !important; padding: 16px !important; }
+          .conrad-perfil .cp-stats { padding: 16px !important; gap: 12px; }
+          .conrad-perfil .cp-stat { font-size: 26px !important; }
+          .conrad-perfil .cp-stat-text { font-size: 16px !important; }
+          .conrad-perfil .cp-card section, .conrad-perfil .cp-publicacoes { padding: 16px !important; }
+          .conrad-perfil .cp-card section h2, .conrad-perfil .cp-titulo { font-size: 20px !important; }
+          .conrad-perfil .cp-card section button { min-height: 44px; }
+          .conrad-perfil .cp-post { padding: 12px !important; }
+          .conrad-perfil .cp-post-text { font-size: 16px !important; overflow-wrap: anywhere; }
+          .conrad-perfil .cp-post img, .conrad-perfil .cp-post video { max-width: 100%; height: auto; object-fit: contain !important; }
+          .conrad-perfil .cp-modal-overlay { z-index: 2000 !important; padding: 12px !important; box-sizing: border-box; }
+          .conrad-perfil .cp-modal { box-sizing: border-box; padding: 16px !important; max-height: 90vh; max-height: 90dvh; overflow-y: auto; }
+          .conrad-perfil .cp-modal input, .conrad-perfil .cp-modal textarea { font-size: 16px !important; }
+          .conrad-perfil .cp-modal button { font-size: 16px !important; padding: 12px !important; min-height: 44px; }
+          .conrad-perfil .cp-estado { padding: 20px 14px !important; overflow-wrap: anywhere; }
+        }
+      `}</style>
+      <header className="cp-header">
+        <div className="cp-brand">
+          <img src="/logo/logo-simbolo.png" alt="Logo do Conrad IA" />
+          <span>Conrad IA</span>
+        </div>
+        <button type="button" className="cp-toggle" aria-label={menuMobileAberto ? "Fechar menu" : "Abrir menu"} aria-expanded={menuMobileAberto} aria-controls="conrad-perfil-menu" onClick={() => setMenuMobileAberto((aberto) => !aberto)}>
+          <span aria-hidden="true">{menuMobileAberto ? "✕" : "☰"}</span>
+          {mensagensNaoLidas > 0 && <span className="cp-badge" aria-label={`${mensagensNaoLidas} mensagens não lidas`}>{mensagensNaoLidas > 99 ? "99+" : mensagensNaoLidas}</span>}
+        </button>
+      </header>
+      {menuMobileAberto && <button type="button" className="cp-backdrop" aria-label="Fechar menu" onClick={() => setMenuMobileAberto(false)} />}
+      <aside id="conrad-perfil-menu" className={`cp-sidebar ${menuMobileAberto ? "cp-open" : ""}`} style={styles.sidebar}>
         <div>
-         <div style={styles.logo}>
+         <div className="cp-logo" style={styles.logo}>
   Conrad IA
 </div>
 
-          <nav style={styles.menu}>
+          <nav className="cp-menu" style={styles.menu}>
             {itensMenu.slice(0, 3).map((item) => (
               <Link
                 key={item.id}
                 href={item.rota}
+                onClick={() => setMenuMobileAberto(false)}
                 style={{ textDecoration: "none" }}
               >
                 <div
@@ -2119,7 +2187,7 @@ async function buscarTotalAmigos(usuarioId) {
               </Link>
             ))}
 
-            <div style={styles.menuAtivo}>
+            <div style={styles.menuAtivo} onClick={() => setMenuMobileAberto(false)}>
               👤 Perfil
             </div>
 
@@ -2127,6 +2195,7 @@ async function buscarTotalAmigos(usuarioId) {
               <Link
                 key={item.id}
                 href={item.rota}
+                onClick={() => setMenuMobileAberto(false)}
                 style={{ textDecoration: "none" }}
               >
                 <div
@@ -2157,24 +2226,24 @@ async function buscarTotalAmigos(usuarioId) {
 
         <button
           type="button"
-          style={styles.logout}
+          className="cp-logout" style={styles.logout}
           onClick={logout}
         >
           Sair
         </button>
       </aside>
 
-      <main style={styles.content}>
-        <div style={styles.navbar}>
+      <main className="cp-content" style={styles.content}>
+        <div className="cp-navbar" style={styles.navbar}>
           <PesquisaUsuariosPerfil />
         </div>
 
         {carregandoPerfil ? (
-          <div style={styles.estadoPerfil}>
+          <div className="cp-estado" style={styles.estadoPerfil}>
             Carregando perfil...
           </div>
         ) : erroPerfil ? (
-          <div style={styles.estadoPerfil}>
+          <div className="cp-estado" style={styles.estadoPerfil}>
             <p>{erroPerfil}</p>
 
             <button
@@ -2186,17 +2255,17 @@ async function buscarTotalAmigos(usuarioId) {
             </button>
           </div>
         ) : perfil ? (
-          <div style={styles.card}>
+          <div className="cp-card" style={styles.card}>
             {/* FOTO DE CAPA */}
             <div style={styles.bannerContainer}>
               {fotoCapa ? (
                 <img
                   src={fotoCapa}
                   alt="Capa do perfil"
-                  style={styles.banner}
+                  className="cp-banner" style={styles.banner}
                 />
               ) : (
-                <div style={styles.bannerVazio}>
+                <div className="cp-banner" style={styles.bannerVazio}>
                   <span style={styles.iconeCapa}>
                     🖼️
                   </span>
@@ -2208,6 +2277,7 @@ async function buscarTotalAmigos(usuarioId) {
 
               {!visualizandoOutroPerfil && (
                 <label
+                  className="cp-cover"
                   style={{
                     ...styles.changeCoverButton,
                     opacity: operacaoEmAndamento
@@ -2234,17 +2304,17 @@ async function buscarTotalAmigos(usuarioId) {
             </div>
 
             {/* FOTO DO PERFIL */}
-            <div style={styles.avatarArea}>
+            <div className="cp-avatar-area" style={styles.avatarArea}>
               {visualizandoOutroPerfil ? (
                 <div>
                   {fotoPerfil ? (
                     <img
                       src={fotoPerfil}
                       alt="Foto de perfil"
-                      style={styles.avatar}
+                      className="cp-avatar" style={styles.avatar}
                     />
                   ) : (
-                    <div style={styles.avatarVazio}>
+                    <div className="cp-avatar" style={styles.avatarVazio}>
                       👤
                     </div>
                   )}
@@ -2266,10 +2336,10 @@ async function buscarTotalAmigos(usuarioId) {
                     <img
                       src={fotoPerfil}
                       alt="Foto de perfil"
-                      style={styles.avatar}
+                      className="cp-avatar" style={styles.avatar}
                     />
                   ) : (
-                    <div style={styles.avatarVazio}>
+                    <div className="cp-avatar" style={styles.avatarVazio}>
                       👤
                     </div>
                   )}
@@ -2292,14 +2362,14 @@ async function buscarTotalAmigos(usuarioId) {
             </div>
 
             {/* INFORMAÇÕES */}
-            <div style={styles.info}>
+            <div className="cp-info" style={styles.info}>
               <div>
-                <div style={styles.nome}>
+                <div className="cp-nome" style={styles.nome}>
                   {perfil.nome?.trim() ||
                     "Novo usuário"}
                 </div>
 
-                <div style={styles.usuario}>
+                <div className="cp-usuario" style={styles.usuario}>
                   {perfil.username?.trim()
                     ? `@${perfil.username.trim()}`
                     : "@usuario"}
@@ -2322,7 +2392,7 @@ async function buscarTotalAmigos(usuarioId) {
               )}
             </div>
 
-            <div style={styles.bio}>
+            <div className="cp-bio" style={styles.bio}>
               {perfil.bio?.trim() ||
                 "Nenhuma biografia adicionada."}
             </div>
@@ -2332,13 +2402,13 @@ async function buscarTotalAmigos(usuarioId) {
 )}
       
 {/* ESTATÍSTICAS */}
-<div style={styles.stats}>
+<div className="cp-stats" style={styles.stats}>
   <div style={styles.statBox}>
-    <div style={styles.statNumero}>
+    <div className="cp-stat" style={styles.statNumero}>
       {totalPosts}
     </div>
 
-    <div style={styles.statTexto}>
+    <div className="cp-stat-text" style={styles.statTexto}>
       Posts
     </div>
   </div>
@@ -2361,11 +2431,11 @@ async function buscarTotalAmigos(usuarioId) {
         color: "inherit",
       }}
     >
-      <div style={styles.statNumero}>
+      <div className="cp-stat" style={styles.statNumero}>
         {totalAmigos === null ? "—" : totalAmigos}
       </div>
 
-      <div style={styles.statTexto}>
+      <div className="cp-stat-text" style={styles.statTexto}>
         Amigos
       </div>
     </button>
@@ -2405,8 +2475,8 @@ async function buscarTotalAmigos(usuarioId) {
 
 
             {/* PUBLICAÇÕES */}
-            <div style={styles.publicacoes}>
-              <div style={styles.tituloPublicacoes}>
+            <div className="cp-publicacoes" style={styles.publicacoes}>
+              <div className="cp-titulo" style={styles.tituloPublicacoes}>
                 Publicações
               </div>
 
@@ -2447,7 +2517,7 @@ async function buscarTotalAmigos(usuarioId) {
         {/* JANELA DE EDIÇÃO */}
         {editandoPerfil && (
           <div
-            style={styles.modalOverlay}
+            className="cp-modal-overlay" style={styles.modalOverlay}
             onClick={() => {
               if (!salvandoPerfil) {
                 setEditandoPerfil(false);
@@ -2455,7 +2525,7 @@ async function buscarTotalAmigos(usuarioId) {
             }}
           >
             <form
-              style={styles.modal}
+              className="cp-modal" style={styles.modal}
               onClick={(evento) =>
                 evento.stopPropagation()
               }
@@ -3049,3 +3119,4 @@ const styles = {
 };
 
 const contadorMensagens = { display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 24, height: 24, padding: "0 5px", boxSizing: "border-box", borderRadius: 999, backgroundColor: "#1877f2", color: "#fff", fontSize: 12, fontWeight: 700, marginLeft: "auto", flexShrink: 0 };
+
