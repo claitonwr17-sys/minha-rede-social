@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -209,7 +208,7 @@ function PesquisaUsuarios() {
   };
 
   return (
-    <div ref={areaRef} style={estilos.area}>
+    <div ref={areaRef} className="ci-search-area" style={estilos.area}>
       <input
         type="search"
         placeholder="Pesquisar usuários"
@@ -226,12 +225,12 @@ function PesquisaUsuarios() {
             setMostrarResultados(false);
           }
         }}
-        style={estilos.input}
+        className="ci-search" style={estilos.input}
       />
 
       {mostrarResultados && busca.trim() !== "" && (
         <div
-          style={estilos.resultados}
+          className="ci-results" style={estilos.resultados}
           role="status"
           aria-live="polite"
         >
@@ -289,6 +288,7 @@ function PesquisaUsuarios() {
 }
 export default function Imagens() {
   const router = useRouter();
+  const [menuMobileAberto, setMenuMobileAberto] = useState(false);
 
   const [mensagensNaoLidas, setMensagensNaoLidas] = useState(0);
 
@@ -1000,10 +1000,66 @@ export default function Imagens() {
   };
 
   return (
-    <div style={styles.page}>
+    <div className="conrad-imagens" style={styles.page}>
+      <style>{`
+        .conrad-imagens .ci-mobile-bar, .conrad-imagens .ci-menu-backdrop { display: none; }
+        @media (max-width: 767px) {
+          .conrad-imagens { display: block !important; width: 100%; min-width: 0; }
+          .conrad-imagens .ci-mobile-bar { display: flex; position: fixed; top: 0; left: 0; right: 0; height: 60px; padding: 8px 12px; box-sizing: border-box; align-items: center; justify-content: space-between; background: white; z-index: 1000; }
+          .conrad-imagens .ci-mobile-logo { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: bold; white-space: nowrap; }
+          .conrad-imagens .ci-mobile-logo img { width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; }
+          .conrad-imagens .ci-menu-toggle { display: inline-flex; position: relative; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid #ddd; border-radius: 10px; background: white; color: #111; font-size: 24px; cursor: pointer; }
+          .conrad-imagens .ci-menu-badge { position: absolute; top: -5px; right: -4px; border-radius: 999px; background: #1877f2; color: white; font-size: 11px; min-width: 20px; padding: 2px 4px; }
+          .conrad-imagens .ci-search-row { position: fixed; top: 60px; left: 0; right: 0; height: 54px; padding: 0 12px 12px !important; margin: 0 !important; background: white; border-bottom: 1px solid #ddd; z-index: 1000; }
+          .conrad-imagens .ci-search-area { width: 100% !important; min-width: 0; }
+          .conrad-imagens .ci-search { font-size: 16px !important; height: 42px; }
+          .conrad-imagens .ci-results { width: 100% !important; max-height: min(350px, 50dvh) !important; box-sizing: border-box; }
+          .conrad-imagens .ci-sidebar { display: none !important; top: 114px !important; bottom: 0; width: min(300px, 86vw) !important; height: auto !important; padding: 12px !important; gap: 0 !important; overflow-y: auto; overscroll-behavior: contain; z-index: 999; }
+          .conrad-imagens .ci-sidebar.ci-open { display: block !important; }
+          .conrad-imagens .ci-desktop-logo { display: none !important; }
+          .conrad-imagens .ci-menu-item { padding: 12px 14px !important; margin-bottom: 8px; min-height: 44px; box-sizing: border-box; }
+          .conrad-imagens .ci-logout { width: auto !important; padding: 12px 16px !important; font-weight: bold; }
+          .conrad-imagens .ci-menu-backdrop { display: block; position: fixed; inset: 114px 0 0; border: 0; background: rgba(0,0,0,.45); z-index: 998; }
+          .conrad-imagens .ci-feed { margin: 0 auto !important; padding: 126px 12px 24px !important; width: 100% !important; max-width: 650px; min-width: 0; box-sizing: border-box; }
+          .conrad-imagens .ci-card, .conrad-imagens .ci-composer { width: 100% !important; max-width: 100% !important; min-width: 0; padding: 14px !important; overflow-wrap: anywhere; }
+          .conrad-imagens .ci-upload { width: 100%; min-height: 44px; box-sizing: border-box; }
+          .conrad-imagens .ci-image { display: block; max-width: 100%; height: auto; }
+          .conrad-imagens .ci-actions { flex-wrap: wrap; justify-content: flex-start !important; gap: 6px; }
+          .conrad-imagens .ci-action { min-height: 44px; max-width: 100%; font-size: 13px; }
+          .conrad-imagens .ci-ai { flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
+          .conrad-imagens .ci-ai > div { min-width: 0; max-width: 100%; }
+          .conrad-imagens .ci-publish { flex-wrap: wrap; }
+          .conrad-imagens .ci-publish > button { flex: 1 1 100px; min-height: 44px; }
+          .conrad-imagens .ci-overlay { padding: 12px; box-sizing: border-box; z-index: 2000 !important; }
+          .conrad-imagens .ci-modal { width: 100% !important; max-width: 500px !important; max-height: 85vh; max-height: 85dvh; overflow-y: auto; padding: 16px !important; overflow-wrap: anywhere; }
+          .conrad-imagens .ci-comments { max-height: 45dvh !important; }
+          .conrad-imagens .ci-comment-area { min-width: 0; gap: 6px !important; }
+          .conrad-imagens .ci-comment-input { font-size: 16px; min-height: 44px; box-sizing: border-box; }
+        }
+      `}</style>
+      <header className="ci-mobile-bar">
+        <div className="ci-mobile-logo">
+          <img src="/logo/logo-simbolo.png" alt="Logo" />
+          <span>Conrad IA</span>
+        </div>
+        <button type="button" className="ci-menu-toggle"
+          aria-label={menuMobileAberto ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={menuMobileAberto} aria-controls="conrad-imagens-menu"
+          onClick={() => setMenuMobileAberto((aberto) => !aberto)}>
+          <span aria-hidden="true">{menuMobileAberto ? "✕" : "☰"}</span>
+          {mensagensNaoLidas > 0 && (
+            <span className="ci-menu-badge" aria-label={`${mensagensNaoLidas} mensagens não lidas`}>
+              {mensagensNaoLidas > 99 ? "99+" : mensagensNaoLidas}
+            </span>
+          )}
+        </button>
+      </header>
+      {menuMobileAberto && (
+        <button type="button" className="ci-menu-backdrop" aria-label="Fechar menu" onClick={() => setMenuMobileAberto(false)} />
+      )}
       {/* SIDEBAR */}
-      <div style={styles.sidebar}>
-        <div
+      <div id="conrad-imagens-menu" className={`ci-sidebar ${menuMobileAberto ? "ci-open" : ""}`} style={styles.sidebar} onClick={() => setMenuMobileAberto(false)}>
+        <div className="ci-desktop-logo"
           style={{
             display: "flex",
             alignItems: "center",
@@ -1026,14 +1082,14 @@ export default function Imagens() {
         </div>
 
         <div
-          style={styles.menu}
+          className="ci-menu-item" style={styles.menu}
           onClick={() => router.push("/feed")}
         >
           🏠 Home
         </div>
 
         <div
-          style={{
+          className="ci-menu-item" style={{
             ...styles.menu,
             display: "flex",
             alignItems: "center",
@@ -1056,14 +1112,14 @@ export default function Imagens() {
         </div>
 
         <div
-          style={styles.menu}
+          className="ci-menu-item" style={styles.menu}
           onClick={() => router.push("/feed")}
         >
           📰 Feed
         </div>
 
         <div
-          style={styles.menu}
+          className="ci-menu-item" style={styles.menu}
           onClick={() => router.push("/perfil")}
         >
           👤 Perfil
@@ -1071,7 +1127,7 @@ export default function Imagens() {
         
 {/* MENSAGENS PRIVADAS */}
 <div
-  style={{ ...styles.menu, display: "flex", alignItems: "center", gap: 6 }}
+  className="ci-menu-item" style={{ ...styles.menu, display: "flex", alignItems: "center", gap: 6 }}
   onClick={() => router.push("/mensagens")}
   role="link"
   tabIndex={0}
@@ -1091,14 +1147,14 @@ export default function Imagens() {
 </div>
 
         <div
-          style={styles.menu}
+          className="ci-menu-item" style={styles.menu}
           onClick={() => router.push("/feed-videos")}
         >
           🎬 Feed de vídeos
         </div>
 
         <div
-          style={styles.menu}
+          className="ci-menu-item" style={styles.menu}
           onClick={() =>
             router.push("/politica-de-privacidade")
           }
@@ -1107,7 +1163,7 @@ export default function Imagens() {
         </div>
 
         <div
-          style={styles.menu}
+          className="ci-menu-item" style={styles.menu}
           onClick={() =>
             router.push("/termos-de-uso")
           }
@@ -1116,7 +1172,7 @@ export default function Imagens() {
         </div>
 
         <button
-          style={styles.logout}
+          className="ci-logout" style={styles.logout}
           onClick={voltarHome}
         >
           Sair
@@ -1124,10 +1180,10 @@ export default function Imagens() {
       </div>
 
       {/* ÁREA PRINCIPAL */}
-<div style={styles.feedArea}>
+<div className="ci-feed" style={styles.feedArea}>
 
   {/* PESQUISA DE USUÁRIOS */}
-  <div
+  <div className="ci-search-row"
     style={{
       width: "100%",
       boxSizing: "border-box",
@@ -1141,7 +1197,7 @@ export default function Imagens() {
   </div>
 
   {/* ÁREA DE PUBLICAÇÃO */}
-        <div style={styles.composer}>
+        <div className="ci-composer" style={styles.composer}>
           <div style={styles.userInfo}>
             <Avatar foto={autorAtual.foto} />
 
@@ -1160,7 +1216,7 @@ export default function Imagens() {
 
           {/* BOTÃO ESCOLHER IMAGEM */}
           <div style={styles.composerButtons}>
-            <label style={styles.uploadButton}>
+            <label className="ci-upload" style={styles.uploadButton}>
               📸 Escolher imagem
 
               <input
@@ -1197,12 +1253,12 @@ export default function Imagens() {
               <img
                 src={imagemSelecionada}
                 alt="Imagem selecionada"
-                style={styles.previewImage}
+                className="ci-image" style={styles.previewImage}
               />
 
              {/* CONRAD IA */}
               {analisandoImagem ? (
-                <div style={styles.aiBox}>
+                <div className="ci-ai" style={styles.aiBox}>
                   <img
                     src="/logo/conrad-ai.png"
                    alt="Conrad IA"
@@ -1235,7 +1291,7 @@ export default function Imagens() {
                   </div>
                 </div>
               ) : respostaConradAI ? (
-                <div style={styles.aiBox}>
+                <div className="ci-ai" style={styles.aiBox}>
                   <strong style={{ fontSize: 17 }}>
                    Conrad IA
                   </strong>
@@ -1255,7 +1311,7 @@ export default function Imagens() {
               ) : null}
 
               {/* BOTÕES */}
-              <div style={styles.publishArea}>
+              <div className="ci-publish" style={styles.publishArea}>
                 <button
                   style={styles.cancelButton}
                   onClick={cancelarImagem}
@@ -1291,7 +1347,7 @@ export default function Imagens() {
           return (
             <div
               key={img.id || index}
-              style={styles.card}
+              className="ci-card" style={styles.card}
             >
               {/* AUTOR DA IMAGEM */}
               <div style={styles.userInfo}>
@@ -1324,7 +1380,7 @@ export default function Imagens() {
                       img.url_da_imagem
                     }
                     alt="Imagem publicada"
-                    style={styles.postImage}
+                    className="ci-image" style={styles.postImage}
                   />
                 ) : (
                   "🖼️ Sem imagem"
@@ -1332,23 +1388,23 @@ export default function Imagens() {
               </div>
 
               {/* AÇÕES */}
-              <div style={styles.actions}>
+              <div className="ci-actions" style={styles.actions}>
                 <button
-                  style={styles.button}
+                  className="ci-action" style={styles.button}
                   onClick={() => curtir(img)}
                 >
                   👍🏿 Curtir {img.curtir || 0}
                 </button>
 
                 <button
-                  style={styles.button}
+                  className="ci-action" style={styles.button}
                   onClick={() => darAmei(img)}
                 >
                   🖤 Amei {img.amei || 0}
                 </button>
 
                 <button
-                  style={styles.button}
+                  className="ci-action" style={styles.button}
                   onClick={() => {
                     setPostSelecionado(img);
                     setComentariosAberto(true);
@@ -1364,8 +1420,8 @@ export default function Imagens() {
 
       {/* MODAL DE COMENTÁRIOS */}
       {comentariosAberto && postSelecionado && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.modal}>
+        <div className="ci-overlay" style={styles.modalOverlay}>
+          <div className="ci-modal" style={styles.modal}>
             <div style={styles.modalTop}>
               <h3>Comentários</h3>
 
@@ -1379,7 +1435,7 @@ export default function Imagens() {
               </button>
             </div>
 
-            <div style={styles.commentsList}>
+            <div className="ci-comments" style={styles.commentsList}>
               {postSelecionado.comentarios?.length > 0 ? (
                 postSelecionado.comentarios.map(
                   (c, i) => (
@@ -1396,18 +1452,18 @@ export default function Imagens() {
               )}
             </div>
 
-            <div style={styles.commentArea}>
+            <div className="ci-comment-area" style={styles.commentArea}>
               <input
                 value={novoComentario}
                 onChange={(e) =>
                   setNovoComentario(e.target.value)
                 }
                 placeholder="Digite um comentário..."
-                style={styles.input}
+                className="ci-comment-input" style={styles.input}
               />
 
               <button
-                style={styles.button}
+                className="ci-action" style={styles.button}
                 onClick={() =>
                   comentar(postSelecionado)
                 }
