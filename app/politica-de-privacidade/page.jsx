@@ -8,103 +8,59 @@ export default function PoliticaDePrivacidade() {
   const secoes = [
     {
       titulo: "1. Introdução",
-      texto: `Esta Política de Privacidade explica como o Conrad IA
-      trata informações relacionadas ao uso da plataforma.
-      Nosso objetivo é oferecer transparência sobre os dados
-      utilizados no cadastro, nas publicações e nos recursos
-      de inteligência artificial.`,
+      texto: `Esta Política de Privacidade descreve o tratamento de dados pessoais no Conrad IA, rede social disponível em conradbr.com. O responsável pela plataforma pode ser contatado pelo e-mail contato@conradbr.com. Esta versão está em revisão para o lançamento oficial.`,
     },
     {
-      titulo: "2. Dados de cadastro",
-      texto: `Para criar uma conta, o usuário fornece e-mail e senha.
-      O sistema também registra um identificador da conta e
-      sua data de criação. Essas informações são utilizadas
-      para identificação, autenticação e funcionamento da
-      plataforma.`,
+      titulo: "2. Cadastro e perfil",
+      texto: `Para criar uma conta, o usuário informa e-mail e senha. A plataforma registra identificadores de conta e a data de criação. O perfil pode conter nome, nome de usuário, biografia, foto de perfil e foto de capa. Esses dados permitem identificar a conta, autenticar o usuário e disponibilizar o perfil. Informações de perfil exibidas na plataforma podem ser vistas por outros usuários.`,
     },
     {
       titulo: "3. Publicações e interações",
-      texto: `O Conrad IA permite a publicação de conteúdos, como
-      textos, imagens e vídeos, além de interações como
-      comentários e reações. As informações relacionadas
-      a essas atividades podem ser registradas nos serviços
-      utilizados pela plataforma. Conteúdos publicados em
-      áreas públicas podem ser visualizados por outros usuários.`,
+      texto: `São tratados textos, imagens, vídeos, comentários, reações e informações associadas a essas atividades. Conteúdos publicados em áreas públicas podem ser visualizados por outros usuários. Evite publicar dados pessoais de terceiros sem autorização ou outra justificativa legal, bem como informações sensíveis desnecessárias.`,
     },
     {
-      titulo: "4. Inteligência artificial",
-      texto: `O Conrad IA utiliza recursos de inteligência artificial
-      para analisar conteúdos enviados pelos usuários.
-      Dependendo da funcionalidade utilizada, textos, imagens
-      e vídeos podem ser processados por serviços de terceiros,
-      incluindo tecnologias do Google Cloud e Gemini.
-      Os resultados das análises são automatizados e podem
-      apresentar imprecisões. Eles não devem ser interpretados
-      como avaliações definitivas sobre pessoas ou conteúdos.`,
+      titulo: "4. Amizades e mensagens privadas",
+      texto: `A plataforma registra solicitações de amizade, seus estados e vínculos entre contas. Para disponibilizar conversas privadas, são tratados o conteúdo das mensagens, identificadores de remetente e destinatário, datas de envio e estados de leitura. A funcionalidade destina-se à comunicação entre os participantes da conversa, e não à publicação no feed. Não se afirma que exista criptografia de ponta a ponta. O tratamento técnico e eventual acesso autorizado devem respeitar a finalidade do serviço, a segurança e a legislação aplicável.`,
     },
     {
-      titulo: "5. Armazenamento e serviços externos",
-      texto: `O funcionamento do Conrad IA envolve serviços como
-      Xano, Cloudinary, Cloudflare e Google Cloud.
-      Esses serviços podem participar do armazenamento,
-      da disponibilização ou do processamento de informações,
-      conforme a funcionalidade utilizada. Alguns tratamentos
-      podem envolver infraestrutura localizada fora do Brasil.`,
+      titulo: "5. Inteligência artificial",
+      texto: `O Conrad IA utiliza recursos automatizados para analisar conteúdos enviados para análise, incluindo textos, imagens e vídeos. Conforme o recurso, o conteúdo pode ser encaminhado ao Google Cloud e ao Gemini e os resultados podem ser armazenados ou apresentados na plataforma. As interpretações podem conter erros e não constituem diagnósticos nem avaliações definitivas de pessoas. Evite enviar informações sensíveis ou de terceiros sem necessidade. O usuário pode solicitar esclarecimentos sobre o tratamento e, quando cabível, revisão de decisões exclusivamente automatizadas que afetem seus interesses.`,
     },
     {
-      titulo: "6. Finalidades do tratamento",
-      texto: `As informações são tratadas para permitir a criação
-      e utilização de contas, disponibilizar publicações,
-      executar funcionalidades solicitadas pelos usuários,
-      processar análises de inteligência artificial e manter
-      o funcionamento técnico da plataforma.`,
+      titulo: "6. Finalidades e bases legais",
+      texto: `Os dados são utilizados para disponibilizar contas, perfis, publicações, amizades, mensagens, análises solicitadas e atendimento. A execução do serviço solicitado pode fundamentar tratamentos necessários à relação com o usuário; obrigações legais e o exercício regular de direitos podem fundamentar outros tratamentos. O legítimo interesse, quando aplicável, exige avaliação da necessidade e dos direitos dos titulares. Quando o consentimento for a base adequada, deverá ser obtido e poderá ser revogado. A base aplicável deve ser determinada para cada tratamento, observadas as regras específicas sobre dados sensíveis e menores de idade.`,
     },
     {
-      titulo: "7. Segurança das informações",
-      texto: `A proteção dos dados pessoais é uma preocupação
-      importante para o Conrad IA. A plataforma busca
-      adotar medidas técnicas e organizacionais adequadas
-      aos riscos envolvidos. Entretanto, nenhum serviço
-      conectado à internet pode garantir segurança absoluta.`,
+      titulo: "7. Serviços externos e transferências internacionais",
+      texto: `A infraestrutura utiliza Xano para dados e APIs, Cloudinary para mídias, Vercel para hospedagem do site, Cloudflare para serviços de domínio e integração, Google Cloud e Gemini para análises e Zoho Mail para atendimento por e-mail. Conforme a finalidade, esses serviços podem processar dados pessoais. Também pode haver compartilhamento exigido por lei ou ordem válida de autoridade competente. O processamento pode ocorrer fora do Brasil. As transferências internacionais devem observar os mecanismos previstos na LGPD e na regulamentação aplicável; as condições efetivas dos fornecedores ainda estão em revisão.`,
     },
     {
-      titulo: "8. Direitos dos usuários",
-      texto: `Nos termos da Lei Geral de Proteção de Dados Pessoais
-      (LGPD), os titulares podem exercer direitos previstos
-      na legislação, incluindo solicitações de confirmação
-      de tratamento, acesso, correção e eliminação de dados,
-      quando aplicáveis. As solicitações serão avaliadas
-      conforme os requisitos legais.`,
+      titulo: "8. Segurança das informações",
+      texto: `A plataforma utiliza autenticação de contas e busca adotar controles de acesso e medidas de segurança proporcionais aos riscos. Nenhum serviço conectado à internet oferece segurança absoluta. Em caso de incidente envolvendo dados pessoais, serão observadas as obrigações legais de avaliação e comunicação aplicáveis. Proteja sua senha e comunique suspeitas de acesso indevido ao canal oficial.`,
     },
     {
       titulo: "9. Conservação e exclusão de dados",
-      texto: `Os períodos de conservação das informações dependem
-      das finalidades do tratamento, das necessidades técnicas
-      e de eventuais obrigações legais. Solicitações de exclusão
-      serão analisadas considerando os direitos dos titulares
-      e as hipóteses de conservação previstas na legislação.`,
+      texto: `A conservação deve limitar-se ao período necessário às finalidades do tratamento, ressalvadas obrigações legais, exercício de direitos e outras hipóteses legais de conservação. Solicitações de exclusão podem ser enviadas ao canal oficial. Os prazos específicos e os procedimentos de exclusão de dados, mídias, mensagens, registros técnicos e cópias de segurança ainda precisam ser validados antes do lançamento.`,
     },
     {
-      titulo: "10. Cookies e tecnologias semelhantes",
-      texto: `A plataforma pode utilizar recursos técnicos do
-      navegador necessários à autenticação, à manutenção
-      de sessões e ao funcionamento de funcionalidades.
-      O uso de outras tecnologias deverá ser informado
-      conforme sua efetiva implementação.`,
+      titulo: "10. Cookies e armazenamento no navegador",
+      texto: `A plataforma utiliza recursos de armazenamento local do navegador para manter informações de autenticação e sessão. Serviços de infraestrutura podem utilizar outros mecanismos técnicos. A identificação de cookies e tecnologias adicionais, suas finalidades e eventuais escolhas do usuário deverá ser confirmada na revisão final.`,
     },
     {
-      titulo: "11. Alterações desta política",
-      texto: `Esta Política de Privacidade poderá ser atualizada
-      para refletir mudanças no funcionamento do Conrad IA,
-      nos serviços utilizados ou na legislação aplicável.
-      A versão atualizada será disponibilizada nesta página.`,
+      titulo: "11. Direitos dos titulares",
+      texto: `Nos termos da LGPD, o titular pode solicitar confirmação de tratamento, acesso, correção, portabilidade quando regulamentada, informações sobre compartilhamento, anonimização, bloqueio ou eliminação de dados inadequados ou excessivos, eliminação de dados tratados com consentimento quando cabível, informação sobre a possibilidade de negar consentimento e suas consequências, revogação do consentimento e oposição a tratamento irregular. Também pode apresentar petição à autoridade competente e solicitar revisão de decisões automatizadas nas hipóteses legais. Solicitações podem ser enviadas a contato@conradbr.com; poderá ser necessária verificação proporcional da identidade.`,
     },
     {
-      titulo: "12. Contato sobre dados pessoais",
-      texto: `O canal específico para solicitações relacionadas
-      à privacidade e à proteção de dados está em definição.
-      Esta seção será atualizada com um meio de contato
-      funcional antes da publicação definitiva da política.`,
+      titulo: "12. Crianças e adolescentes",
+      texto: `O tratamento de dados de crianças e adolescentes deve observar seu melhor interesse e as normas específicas de proteção aplicáveis. A política de idade mínima e os mecanismos de proteção e verificação de idade ainda estão em definição para o lançamento. Esta versão não estabelece autorização irrestrita de cadastro de menores.`,
+    },
+    {
+      titulo: "13. Alterações desta política",
+      texto: `Esta política poderá ser atualizada para refletir alterações das funcionalidades, dos fornecedores, das práticas de tratamento e da legislação. A versão atualizada será disponibilizada nesta página, com a respectiva data.`,
+    },
+    {
+      titulo: "14. Contato sobre dados pessoais",
+      texto: `Para dúvidas sobre privacidade, solicitações de direitos ou comunicações de segurança, utilize o e-mail oficial contato@conradbr.com. A identificação completa do controlador e a definição do encarregado, quando exigível, serão confirmadas na revisão anterior ao lançamento.`,
     },
   ];
 
@@ -131,15 +87,15 @@ export default function PoliticaDePrivacidade() {
             relacionadas à sua conta, às publicações e
             às funcionalidades de inteligência artificial.
           </p>
-          <p style={styles.data}>Versão preliminar — 18 de novembro de 2026</p>
+          <p style={styles.data}>Versão revisada preliminar — 2 de dezembro de 2026</p>
         </div>
 
         <div className="privacidade-aviso" style={styles.aviso}>
           <strong>Documento em preparação.</strong>{" "}
-          Esta versão deve ser revisada antes da publicação
-          definitiva, especialmente quanto ao contato para
-          exercício de direitos, à segurança, aos prazos de
-          retenção e às práticas reais de tratamento de dados.
+          O canal de contato já está disponível. Antes do lançamento,
+          esta política será revisada quanto à identificação do controlador,
+          às regras de idade, à retenção, à segurança e às práticas efetivas
+          de tratamento e transferência de dados.
         </div>
 
         <div className="privacidade-secoes" style={styles.secoes}>

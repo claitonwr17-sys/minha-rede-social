@@ -8,188 +8,67 @@ export default function TermosDeUso() {
   const secoes = [
     {
       titulo: "1. Apresentação",
-      texto: `Bem-vindo ao Conrad IA!
-
-      Estes Termos de Uso apresentam as regras e condições
-      para utilização da plataforma Conrad IA, uma rede
-      social que disponibiliza recursos de publicação,
-      interação e análise de conteúdos por inteligência
-      artificial.
-
-      Ao utilizar a plataforma, o usuário deve respeitar
-      as regras aqui apresentadas e a legislação aplicável.`,
+      texto: `Bem-vindo ao Conrad IA, rede social disponível em conradbr.com. Estes Termos descrevem as condições de utilização das contas, publicações, interações, amizades, mensagens privadas e recursos de inteligência artificial. Esta versão está em revisão para o lançamento oficial. O uso da plataforma deve respeitar a legislação aplicável.`,
     },
     {
       titulo: "2. Cadastro e responsabilidade pela conta",
-      texto: `Para utilizar determinadas funcionalidades, o usuário
-      precisa criar uma conta fornecendo e-mail e senha.
-
-      O usuário é responsável por fornecer informações
-      corretas, manter suas credenciais em segurança e
-      evitar o compartilhamento indevido de sua conta.
-
-      Caso identifique acesso não autorizado, deverá
-      comunicar o problema ao responsável pela plataforma
-      por meio do canal de atendimento disponibilizado.`,
+      texto: `Para criar uma conta, o usuário informa e-mail e senha. Os dados do perfil podem incluir nome, nome de usuário, biografia e fotografias. Forneça informações corretas, mantenha suas credenciais em segurança e não utilize contas de terceiros sem autorização. Comunique suspeitas de acesso indevido a contato@conradbr.com. A política de idade mínima e os mecanismos de verificação ainda serão definidos antes do lançamento.`,
     },
     {
       titulo: "3. Publicações e conteúdos",
-      texto: `O Conrad IA permite que usuários publiquem textos,
-      imagens e vídeos e interajam com conteúdos de
-      outros participantes.
-
-      O usuário é responsável pelos conteúdos que
-      publica e deve possuir os direitos ou autorizações
-      necessários para compartilhá-los.
-
-      Publicações disponibilizadas em áreas públicas
-      podem ser visualizadas por outras pessoas.`,
+      texto: `O usuário pode publicar textos, imagens e vídeos, comentar e reagir a publicações. É responsável pelo conteúdo que compartilha, observada a legislação, e deve possuir os direitos ou autorizações necessários. Conteúdos publicados em áreas públicas podem ser visualizados por outros usuários. Evite divulgar informações pessoais ou sensíveis desnecessárias.`,
     },
     {
-      titulo: "4. Regras de convivência",
-      texto: `O Conrad IA busca proporcionar um ambiente de
-      respeito e convivência responsável.
-
-      Não são permitidas ameaças, perseguição,
-      assédio, discriminação, incentivo à violência,
-      golpes, fraudes ou outras práticas ilegais.
-
-      Também não é permitido utilizar a plataforma
-      para divulgar dados pessoais de terceiros
-      sem autorização ou fundamento legal adequado.`,
+      titulo: "4. Amizades e mensagens privadas",
+      texto: `A plataforma permite enviar, aceitar e recusar solicitações de amizade e trocar mensagens privadas entre amigos, conforme as regras do serviço. Respeite a decisão de outros usuários de não interagir. Não utilize mensagens para assediar, ameaçar, aplicar golpes ou enviar comunicações abusivas. Não divulgue conversas privadas de terceiros sem autorização ou fundamento legal adequado. O funcionamento e o tratamento de dados dessas funcionalidades são descritos na Política de Privacidade; não se promete criptografia de ponta a ponta.`,
     },
     {
-      titulo: "5. Conteúdos proibidos",
-      texto: `É proibido publicar ou distribuir conteúdos
-      que violem a legislação aplicável, incluindo
-      materiais de exploração sexual infantil,
-      ameaças criminosas, fraudes e conteúdos
-      que violem direitos de terceiros.
-
-      A plataforma também poderá restringir conteúdos
-      que contrariem as regras de convivência
-      estabelecidas nestes Termos de Uso.`,
+      titulo: "5. Regras de convivência",
+      texto: `Respeite os demais participantes. Não são permitidos assédio, perseguição, ameaças, discriminação, incentivo à violência, fraudes, golpes ou divulgação indevida de dados pessoais. Essas regras se aplicam às publicações, comentários, perfis e mensagens privadas.`,
     },
     {
-      titulo: "6. Inteligência artificial",
-      texto: `O Conrad IA utiliza recursos de inteligência
-      artificial para oferecer análises e interpretações
-      de conteúdos, incluindo textos, imagens e vídeos.
-
-      Os resultados são produzidos automaticamente
-      e podem conter erros, imprecisões ou limitações.
-
-      As análises não representam conclusões definitivas
-      sobre pessoas, comportamentos ou acontecimentos
-      e não substituem avaliações profissionais.
-
-      O usuário deve considerar essas limitações ao
-      interpretar ou utilizar os resultados.`,
+      titulo: "6. Conteúdos proibidos",
+      texto: `É proibido publicar ou compartilhar materiais de exploração sexual infantil, conteúdos ilícitos, ameaças criminosas, fraudes, imagens íntimas divulgadas sem autorização e materiais que violem direitos de terceiros. Também são vedados conteúdos que contrariem as regras de convivência. A plataforma deverá observar as obrigações legais de proteção e remoção aplicáveis.`,
     },
     {
-      titulo: "7. Direitos autorais",
-      texto: `O usuário deve respeitar os direitos autorais,
-      direitos de imagem e demais direitos de terceiros.
-
-      Não é permitido publicar materiais protegidos
-      sem possuir autorização ou outra base legal
-      que permita sua utilização.
-
-      O envio de conteúdo à plataforma não transfere
-      automaticamente sua propriedade ao Conrad IA.
-
-      O usuário autoriza o tratamento técnico do
-      conteúdo necessário para disponibilizar a
-      publicação e executar as funcionalidades
-      solicitadas, observada a legislação aplicável.`,
+      titulo: "7. Inteligência artificial",
+      texto: `O Conrad IA oferece análises automatizadas de textos, imagens e vídeos. Conforme a funcionalidade, conteúdos podem ser processados por serviços externos, incluindo Google Cloud e Gemini. Resultados podem conter erros, vieses e limitações; não constituem diagnósticos, avaliações definitivas ou aconselhamento profissional. O usuário deve avaliar criticamente os resultados e decidir de forma responsável sobre suas publicações. Não utilize a IA para prejudicar terceiros ou contornar as regras da plataforma.`,
     },
     {
-      titulo: "8. Uso indevido da plataforma",
-      texto: `Não é permitido tentar acessar contas de
-      terceiros sem autorização, explorar falhas de
-      segurança, distribuir códigos maliciosos,
-      comprometer os serviços ou utilizar mecanismos
-      automatizados para prejudicar a plataforma.
-
-      Também são proibidas tentativas de fraude,
-      falsificação de identidade e utilização
-      abusiva dos recursos disponibilizados.`,
+      titulo: "8. Direitos autorais e de imagem",
+      texto: `O usuário deve respeitar direitos autorais, de imagem e outros direitos de terceiros. O envio de conteúdo não transfere sua propriedade ao Conrad IA. O usuário permite o processamento técnico necessário para armazenar, disponibilizar e executar as funcionalidades solicitadas, limitado a essas finalidades e à legislação aplicável. Solicitações relacionadas a violações de direitos podem ser encaminhadas ao canal oficial.`,
     },
     {
-      titulo: "9. Moderação e medidas de proteção",
-      texto: `O Conrad IA poderá avaliar situações de
-      descumprimento destes Termos e, quando
-      tecnicamente disponível e juridicamente
-      adequado, adotar medidas proporcionais,
-      como restringir conteúdos ou contas.
-
-      A adoção dessas medidas dependerá dos recursos
-      efetivamente implementados na plataforma,
-      das circunstâncias do caso e da legislação
-      aplicável.
-
-      O Conrad IA não garante a identificação
-      imediata de todas as violações.`,
+      titulo: "9. Uso indevido da plataforma",
+      texto: `Não tente acessar contas ou dados sem autorização, explorar falhas de segurança, distribuir códigos maliciosos, falsificar identidades, manipular interações fraudulentamente ou utilizar mecanismos automatizados para prejudicar o serviço. Comunique vulnerabilidades de forma responsável ao canal oficial, sem explorar ou divulgar dados de terceiros.`,
     },
     {
-      titulo: "10. Disponibilidade do serviço",
-      texto: `O Conrad IA está em desenvolvimento e
-      aperfeiçoamento contínuo.
-
-      Algumas funcionalidades poderão sofrer
-      alterações, apresentar falhas temporárias
-      ou ficar indisponíveis durante atividades
-      de manutenção e atualização.
-
-      A plataforma buscará manter o funcionamento
-      adequado dos serviços, sem garantir
-      disponibilidade ininterrupta.`,
+      titulo: "10. Moderação e denúncias",
+      texto: `Suspeitas de violação destes Termos podem ser comunicadas a contato@conradbr.com, indicando o conteúdo ou a conta envolvida e uma descrição do problema, sem encaminhar materiais ilícitos. A plataforma deverá avaliar as comunicações e cumprir as obrigações legais aplicáveis, podendo restringir conteúdos ou contas conforme o caso, com medidas proporcionais e possibilidade de contestação quando cabível. Os fluxos de denúncia, moderação, recurso e proteção ainda devem ser validados antes do lançamento. Não se afirma que exista monitoramento integral das publicações ou conversas.`,
     },
     {
-      titulo: "11. Privacidade e proteção de dados",
-      texto: `O tratamento de informações pessoais
-      relacionadas ao uso do Conrad IA é descrito
-      na Política de Privacidade da plataforma.
-
-      Recomendamos que o usuário consulte esse
-      documento para compreender as informações
-      coletadas, suas finalidades e os direitos
-      previstos na legislação de proteção de dados.`,
+      titulo: "11. Proteção de crianças e adolescentes",
+      texto: `O Conrad IA deverá observar as normas de proteção de crianças e adolescentes no ambiente digital, incluindo a Lei nº 15.211/2025 e a regulamentação aplicável. A idade mínima, os mecanismos de aferição de idade e as medidas de proteção, supervisão e segurança exigíveis ainda estão em definição. Esta versão preliminar não autoriza irrestritamente o cadastro de menores. Essas definições e as medidas técnicas necessárias deverão ser concluídas antes do lançamento.`,
     },
     {
-      titulo: "12. Responsabilidades e limitações",
-      texto: `Cada usuário é responsável pelo uso que
-      faz da plataforma e pelos conteúdos
-      que publica, observada a legislação.
-
-      O Conrad IA não garante a exatidão de
-      todas as informações publicadas por usuários
-      ou produzidas automaticamente por sistemas
-      de inteligência artificial.
-
-      Nenhuma disposição destes Termos afasta
-      direitos ou responsabilidades que não
-      possam ser excluídos pela legislação.`,
+      titulo: "12. Disponibilidade e encerramento de conta",
+      texto: `A plataforma está em desenvolvimento e pode apresentar interrupções, limitações técnicas e alterações de funcionalidades. Não há garantia de disponibilidade ininterrupta. Solicitações de encerramento de conta podem ser encaminhadas ao canal oficial, observada a Política de Privacidade e a legislação. Os procedimentos de encerramento e exclusão ainda precisam de validação. Nenhuma disposição limita direitos obrigatórios dos usuários.`,
     },
     {
-      titulo: "13. Alterações nos Termos de Uso",
-      texto: `Estes Termos poderão ser atualizados
-      para acompanhar mudanças nas funcionalidades,
-      nas regras da plataforma e na legislação.
-
-      A versão atualizada será disponibilizada
-      nesta página, com a respectiva data
-      de atualização.`,
+      titulo: "13. Privacidade e proteção de dados",
+      texto: `O tratamento de dados pessoais é descrito na Política de Privacidade do Conrad IA, incluindo dados de cadastro, perfil, publicações, amizades, mensagens e análises automatizadas. Consulte esse documento para conhecer as finalidades, os serviços externos e os direitos dos titulares. Dúvidas e solicitações podem ser encaminhadas a contato@conradbr.com.`,
     },
     {
-      titulo: "14. Contato",
-      texto: `O canal oficial de atendimento do Conrad IA
-      está em definição.
-
-      Antes da publicação definitiva destes Termos,
-      será disponibilizado um meio de contato
-      funcional para dúvidas, solicitações
-      e comunicações relacionadas à plataforma.`,
+      titulo: "14. Responsabilidades e legislação aplicável",
+      texto: `Cada usuário é responsável por sua conduta e pelos conteúdos que publica, nos limites da legislação. O Conrad IA não garante a exatidão de conteúdos de terceiros ou de análises automatizadas. Nenhuma disposição exclui responsabilidades ou direitos que não possam ser afastados por lei. Aplicam-se as normas brasileiras pertinentes, inclusive as de proteção de dados, direitos dos consumidores quando aplicáveis e proteção no ambiente digital.`,
+    },
+    {
+      titulo: "15. Alterações nos Termos de Uso",
+      texto: `Os Termos poderão ser atualizados para acompanhar mudanças nas funcionalidades, nas regras e na legislação. A versão atualizada será disponibilizada nesta página com a respectiva data. Alterações relevantes deverão ser comunicadas de forma adequada, observadas as exigências legais. A forma de apresentação e aceite dos Termos no cadastro ainda deve ser validada antes do lançamento.`,
+    },
+    {
+      titulo: "16. Contato oficial",
+      texto: `Para dúvidas, suporte, denúncias, solicitações e comunicações relacionadas ao Conrad IA, utilize contato@conradbr.com. A identificação completa do responsável pela plataforma e os procedimentos de atendimento serão confirmados na revisão anterior ao lançamento.`,
     },
   ];
 
@@ -236,16 +115,13 @@ export default function TermosDeUso() {
           </p>
 
           <p style={styles.data}>
-            Versão preliminar — 18 de novembro de 2026
+            Versão preliminar revisada — 2 de dezembro de 2026
           </p>
         </div>
 
         <div className="termos-aviso" style={styles.aviso}>
           <strong>Documento em preparação.</strong>{" "}
-          Estes Termos de Uso ainda precisam de revisão
-          antes de sua publicação definitiva, especialmente
-          quanto às regras de moderação, às funcionalidades
-          efetivamente disponíveis e ao canal de contato.
+          Estes Termos ainda precisam de revisão antes do lançamento oficial, especialmente quanto à identificação do responsável, idade mínima, proteção de menores, moderação, aceite e encerramento de contas.
         </div>
 
         <div className="termos-secoes" style={styles.secoes}>
