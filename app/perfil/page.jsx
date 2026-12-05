@@ -31,6 +31,40 @@ function esperar(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// Consultas periódicas somente com a página visível.
+function iniciarSincronizacaoPerfil(consultar) {
+  let ativo = true, ocupado = false, timer, proxima = 0;
+  const controller = new AbortController();
+  async function ciclo() {
+    clearTimeout(timer);
+    if (!ativo || document.hidden || ocupado) return;
+    const espera = proxima - Date.now();
+    if (espera > 0) { timer = setTimeout(ciclo, espera); return; }
+    ocupado = true;
+    let intervalo = 15000;
+    try { await consultar(controller.signal); }
+    catch (erro) {
+      if (erro?.status === 429) intervalo = 120000;
+      if (!controller.signal.aborted) console.warn("Sincronização do perfil:", erro);
+    } finally {
+      ocupado = false;
+      proxima = Date.now() + intervalo;
+      if (ativo && !document.hidden) timer = setTimeout(ciclo, intervalo);
+    }
+  }
+  function aoVoltar() { if (document.hidden) clearTimeout(timer); else ciclo(); }
+  document.addEventListener("visibilitychange", aoVoltar);
+  window.addEventListener("focus", aoVoltar);
+  ciclo();
+  return () => {
+    ativo = false;
+    controller.abort();
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", aoVoltar);
+    window.removeEventListener("focus", aoVoltar);
+  };
+}
+
 function obterMensagemHttp(status, nome) {
   if (status === 429) {
     return (
@@ -409,17 +443,17 @@ function BotaoAmizadePerfil({ usuarioVisitadoId, aoDesfazerAmizade }) {
   const [meuUsuarioId, setMeuUsuarioId] = useState(null);
   const [tentativa, setTentativa] = useState(0);
 
+  const mutacaoRef = useRef(false);
+  const revisaoAmizadeRef = useRef(0);
+
   useEffect(() => {
     if (!usuarioVisitadoId) return;
 
     let ativo = true;
-    const controller = new AbortController();
-
-    async function consultarAmizade() {
-      setSituacao("carregando");
-      setSolicitacaoRecebidaId(null);
-      setErro("");
-      setMeuUsuarioId(null);
+    async function consultarAmizade(signal) {
+      if (mutacaoRef.current) return;
+      const revisao = revisaoAmizadeRef.current;
+      const desatualizado = () => !ativo || signal.aborted || mutacaoRef.current || revisao !== revisaoAmizadeRef.current;
 
       try {
         const token = localStorage.getItem("token");
@@ -434,7 +468,7 @@ function BotaoAmizadePerfil({ usuarioVisitadoId, aoDesfazerAmizade }) {
         const dadosMeuPerfil =
           await consultarMeuPerfil(token);
 
-        if (!ativo) return;
+        if (desatualizado()) return;
 
         const meuId = Number(
           dadosMeuPerfil?.users_id ??
@@ -467,13 +501,15 @@ function BotaoAmizadePerfil({ usuarioVisitadoId, aoDesfazerAmizade }) {
               Authorization: `Bearer ${token}`,
               Accept: "application/json",
             },
-            signal: controller.signal,
+            signal,
           },
           "a situação da amizade"
         );
 
-        if (!ativo || controller.signal.aborted) return;
+        if (desatualizado()) return;
 
+        setErro("");
+        setSolicitacaoRecebidaId(null);
         const lista = Array.isArray(
           dadosAmizade?.solicitacoes
         )
@@ -531,7 +567,7 @@ function BotaoAmizadePerfil({ usuarioVisitadoId, aoDesfazerAmizade }) {
 
         setSituacao("disponivel");
       } catch (error) {
-        if (!ativo || controller.signal.aborted) return;
+        if (desatualizado()) return;
 
         console.error(
           "Erro ao consultar amizade:",
@@ -543,15 +579,16 @@ function BotaoAmizadePerfil({ usuarioVisitadoId, aoDesfazerAmizade }) {
             "Não foi possível consultar a amizade."
         );
 
-        setSituacao("erro");
+        setSituacao((atual) => atual === "carregando" ? "erro" : atual);
+        throw error;
       }
     }
 
-    consultarAmizade();
+    const parar = iniciarSincronizacaoPerfil(consultarAmizade);
 
     return () => {
       ativo = false;
-      controller.abort();
+      parar();
     };
   }, [usuarioVisitadoId, tentativa]);
 
@@ -564,6 +601,8 @@ function BotaoAmizadePerfil({ usuarioVisitadoId, aoDesfazerAmizade }) {
     if (!window.confirm("Tem certeza de que deseja desfazer esta amizade?")) return;
 
     try {
+      mutacaoRef.current = true;
+      revisaoAmizadeRef.current += 1;
       setEnviando(true);
       setErro("");
       const token = localStorage.getItem("token");
@@ -594,6 +633,7 @@ function BotaoAmizadePerfil({ usuarioVisitadoId, aoDesfazerAmizade }) {
       console.error("Erro ao desfazer amizade:", error);
       setErro(error.message || "Não foi possível desfazer a amizade.");
     } finally {
+      mutacaoRef.current = false;
       setEnviando(false);
     }
   }
@@ -608,6 +648,8 @@ function BotaoAmizadePerfil({ usuarioVisitadoId, aoDesfazerAmizade }) {
     }
 
     try {
+      mutacaoRef.current = true;
+      revisaoAmizadeRef.current += 1;
       setEnviando(true);
       setErro("");
 
@@ -649,6 +691,7 @@ function BotaoAmizadePerfil({ usuarioVisitadoId, aoDesfazerAmizade }) {
           "Não foi possível enviar a solicitação."
       );
     } finally {
+      mutacaoRef.current = false;
       setEnviando(false);
     }
   }
@@ -664,6 +707,8 @@ function BotaoAmizadePerfil({ usuarioVisitadoId, aoDesfazerAmizade }) {
     }
 
     try {
+      mutacaoRef.current = true;
+      revisaoAmizadeRef.current += 1;
       setEnviando(true);
       setErro("");
 
@@ -708,6 +753,7 @@ function BotaoAmizadePerfil({ usuarioVisitadoId, aoDesfazerAmizade }) {
           "Não foi possível responder à solicitação."
       );
     } finally {
+      mutacaoRef.current = false;
       setEnviando(false);
     }
   }
@@ -842,7 +888,7 @@ function IdentificacaoSolicitante({ usuarioId }) {
       try {
         const dados = await consultarJson(
           `${XANO_BASE}/perfil_publico?users_id=${encodeURIComponent(usuarioId)}`,
-          { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, signal: controller.signal },
+          { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, signal },
           "o perfil do solicitante"
         );
         if (!controller.signal.aborted && Number(dados?.perfil?.users_id) === Number(usuarioId)) {
@@ -1182,14 +1228,11 @@ function ListaAmigosPerfil({ usuarioId }) {
   const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
-    const controller = new AbortController();
+    const perfisConsultados = new Set();
 
-    async function carregarAmigos() {
+    async function carregarAmigos(signal) {
       try {
-        setCarregando(true);
         setErro("");
-        setAmigos([]);
-        setPerfisAmigos({});
 
         const token = localStorage.getItem("token");
 
@@ -1205,11 +1248,12 @@ function ListaAmigosPerfil({ usuarioId }) {
               Authorization: `Bearer ${token}`,
               Accept: "application/json",
             },
-            signal: controller.signal,
+            signal,
             cache: "no-store",
           }
         );
 
+        if (resposta.status === 429) { const e = new Error("Limite de consultas do Xano."); e.status = 429; throw e; }
         if (!resposta.ok) {
           throw new Error(
             resposta.status === 429
@@ -1220,7 +1264,7 @@ function ListaAmigosPerfil({ usuarioId }) {
 
         const dados = await resposta.json();
 
-        if (controller.signal.aborted) return;
+        if (signal.aborted) return;
 
         if (!Array.isArray(dados)) {
           throw new Error("O Xano não retornou uma lista válida.");
@@ -1240,7 +1284,8 @@ function ListaAmigosPerfil({ usuarioId }) {
 
         // Buscar nome, foto e username de cada amigo
         for (const amigoId of ids) {
-          if (controller.signal.aborted) return;
+          if (signal.aborted) return;
+          if (perfisConsultados.has(amigoId)) continue;
 
           try {
             const respostaPerfil = await fetch(
@@ -1251,7 +1296,7 @@ function ListaAmigosPerfil({ usuarioId }) {
                   Authorization: `Bearer ${token}`,
                   Accept: "application/json",
                 },
-                signal: controller.signal,
+                signal,
                 cache: "no-store",
               }
             );
@@ -1265,7 +1310,7 @@ function ListaAmigosPerfil({ usuarioId }) {
 
             const dadosPerfil = await respostaPerfil.json();
 
-            if (controller.signal.aborted) return;
+            if (signal.aborted) return;
 
             const amigo = dadosPerfil?.perfil;
 
@@ -1273,13 +1318,14 @@ function ListaAmigosPerfil({ usuarioId }) {
               amigo &&
               Number(amigo.users_id) === amigoId
             ) {
+              perfisConsultados.add(amigoId);
               setPerfisAmigos((atual) => ({
                 ...atual,
                 [amigoId]: amigo,
               }));
             }
           } catch (erroPerfil) {
-            if (controller.signal.aborted) return;
+            if (signal.aborted) return;
 
             console.warn(
               `Erro ao consultar amigo ${amigoId}:`,
@@ -1288,24 +1334,21 @@ function ListaAmigosPerfil({ usuarioId }) {
           }
         }
       } catch (error) {
-        if (controller.signal.aborted) return;
+        if (signal.aborted) return;
 
         console.error("Erro ao listar amigos:", error);
         setErro(
           error.message || "Não foi possível carregar os amigos."
         );
+        throw error;
       } finally {
-        if (!controller.signal.aborted) {
+        if (!signal.aborted) {
           setCarregando(false);
         }
       }
     }
 
-    if (usuarioId) {
-      carregarAmigos();
-    }
-
-    return () => controller.abort();
+    if (usuarioId) return iniciarSincronizacaoPerfil(carregarAmigos);
   }, [usuarioId, tentativa]);
 
   return (
@@ -1535,6 +1578,7 @@ export default function Perfil() {
   const [totalPosts, setTotalPosts] = useState(0);
   const [postsPerfil, setPostsPerfil] = useState([]);
   const [totalAmigos, setTotalAmigos] = useState(null);
+  const consultaAmigosRef = useRef(0);
 const [erroAmigos, setErroAmigos] = useState("");
 const [mostrarListaAmigos, setMostrarListaAmigos] = useState(false);
   const [versaoListaAmigos, setVersaoListaAmigos] = useState(0);
@@ -1653,7 +1697,7 @@ buscarTotalPosts(
 );
 
 // Consultar a quantidade real de amigos
-buscarTotalAmigos(dadosPerfil.users_id);
+// A sincronização abaixo inicia a contagem após carregar o perfil.
     } catch (erro) {
       if (carregamentoId !== carregamentoIdRef.current) {
         return;
@@ -1676,9 +1720,10 @@ buscarTotalAmigos(dadosPerfil.users_id);
     }
   }
    
-async function buscarTotalAmigos(usuarioId) {
+async function buscarTotalAmigos(usuarioId, signal, silencioso = false) {
+  const consulta = ++consultaAmigosRef.current;
   try {
-    setTotalAmigos(null);
+    if (!silencioso) setTotalAmigos(null);
     setErroAmigos("");
 
     const token = localStorage.getItem("token");
@@ -1696,9 +1741,11 @@ async function buscarTotalAmigos(usuarioId) {
           Accept: "application/json",
         },
         cache: "no-store",
+        signal,
       }
     );
 
+    if (resposta.status === 429) { const e = new Error("Limite de consultas do Xano."); e.status = 429; throw e; }
     if (!resposta.ok) {
       throw new Error(
         resposta.status === 429
@@ -1718,8 +1765,10 @@ async function buscarTotalAmigos(usuarioId) {
       );
     }
 
+    if (signal?.aborted || consulta !== consultaAmigosRef.current) return;
     setTotalAmigos(quantidade);
   } catch (erro) {
+    if (signal?.aborted || consulta !== consultaAmigosRef.current) return;
     console.error("Erro ao contar amigos:", erro);
 
     setErroAmigos(
@@ -1727,9 +1776,16 @@ async function buscarTotalAmigos(usuarioId) {
     );
 
     // Mantém null para não mostrar zero incorretamente.
-    setTotalAmigos(null);
+    if (!silencioso) setTotalAmigos(null);
+    if (silencioso) throw erro;
   }
 }
+
+  useEffect(() => {
+    if (!perfil?.users_id) return;
+    const id = perfil.users_id;
+    return iniciarSincronizacaoPerfil((signal) => buscarTotalAmigos(id, signal, true));
+  }, [perfil?.users_id]);
 
   // =====================================================
   // BUSCAR PUBLICAÇÕES
