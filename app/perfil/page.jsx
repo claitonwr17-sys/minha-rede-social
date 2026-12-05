@@ -831,20 +831,27 @@ function BotaoAmizadePerfil({ usuarioVisitadoId, aoDesfazerAmizade }) {
 // PÁGINA PERFIL
 // =====================================================
 
-function SolicitacoesRecebidasPerfil() {
+function SolicitacoesRecebidasPerfil({ aoAceitar }) {
   const [solicitacoes, setSolicitacoes] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [processandoId, setProcessandoId] = useState(null);
   const [tentativa, setTentativa] = useState(0);
 
+  const respondendoRef = useRef(false);
+  const revisaoRef = useRef(0);
+
   useEffect(() => {
     const controller = new AbortController();
+    let timer;
+    let emConsulta = false;
+    let intervalo = 45000;
 
     async function carregarSolicitacoes() {
+      if (controller.signal.aborted || document.hidden || emConsulta || respondendoRef.current) return;
+      emConsulta = true;
+      const revisao = revisaoRef.current;
       try {
-        setCarregando(true);
-        setErro("");
 
         const token = localStorage.getItem("token");
 
@@ -865,6 +872,8 @@ function SolicitacoesRecebidasPerfil() {
           }
         );
 
+        if (resposta.status === 429) intervalo = 120000;
+        else intervalo = 45000;
         if (!resposta.ok) {
           throw new Error(
             resposta.status === 429
@@ -883,26 +892,40 @@ function SolicitacoesRecebidasPerfil() {
           ? dados.items
           : [];
 
-        setSolicitacoes(lista);
+        if (revisao === revisaoRef.current && !respondendoRef.current) {
+          setSolicitacoes(lista);
+          setErro("");
+        }
       } catch (error) {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || revisao !== revisaoRef.current) return;
 
         console.error("Erro nas solicitações:", error);
         setErro(error.message || "Erro ao carregar solicitações.");
       } finally {
+        emConsulta = false;
         if (!controller.signal.aborted) {
           setCarregando(false);
         }
       }
     }
 
-    carregarSolicitacoes();
+    async function ciclo() {
+      clearTimeout(timer);
+      await carregarSolicitacoes();
+      if (!controller.signal.aborted) timer = setTimeout(ciclo, intervalo);
+    }
+    ciclo();
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, [tentativa]);
 
   async function responderSolicitacao(solicitacao, acao) {
-    if (processandoId !== null) return;
+    if (respondendoRef.current) return;
+    respondendoRef.current = true;
+    revisaoRef.current += 1;
 
     try {
       setProcessandoId(solicitacao.id);
@@ -944,10 +967,12 @@ function SolicitacoesRecebidasPerfil() {
           (item) => Number(item.id) !== Number(solicitacao.id)
         )
       );
+      if (acao === "aceitar") aoAceitar?.();
     } catch (error) {
       console.error("Erro ao responder amizade:", error);
       setErro(error.message || "Não foi possível responder.");
     } finally {
+      respondendoRef.current = false;
       setProcessandoId(null);
     }
   }
@@ -966,7 +991,17 @@ function SolicitacoesRecebidasPerfil() {
           color: "#222",
         }}
       >
-        🤝 Solicitações de amizade
+        Solicitações de amizade
+        {solicitacoes.length > 0 && (
+          <span role="status" aria-label={`${solicitacoes.length} solicitações pendentes`} style={{ display: "inline-flex", alignItems: "center", gap: 6, verticalAlign: "middle", marginLeft: 10, color: "#2563eb" }}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M19 8v6m-3-3h6" />
+            </svg>
+            <span style={{ background: "#2563eb", color: "#fff", borderRadius: 999, minWidth: 24, height: 24, padding: "0 6px", boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 700 }}>{solicitacoes.length}</span>
+          </span>
+        )}
       </h2>
 
       {carregando ? (
@@ -2463,7 +2498,10 @@ async function buscarTotalAmigos(usuarioId) {
             </div>
             {/* SOLICITAÇÕES DE AMIZADE RECEBIDAS */}
 {!visualizandoOutroPerfil && (
-  <SolicitacoesRecebidasPerfil />
+  <SolicitacoesRecebidasPerfil aoAceitar={() => {
+    buscarTotalAmigos(perfil.users_id);
+    setVersaoListaAmigos((atual) => atual + 1);
+  }} />
 )}
       
 {/* ESTATÍSTICAS */}
