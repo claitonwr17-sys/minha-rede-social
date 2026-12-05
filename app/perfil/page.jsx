@@ -1,4 +1,3 @@
-
 "use client";
 
 import "@fontsource/inter";
@@ -726,6 +725,7 @@ function BotaoAmizadePerfil({ usuarioVisitadoId }) {
           </button>
         </div>
       ) : (
+        <div style={styles.botoesAmizade}>
         <button
           type="button"
           onClick={adicionarAmigo}
@@ -744,6 +744,26 @@ function BotaoAmizadePerfil({ usuarioVisitadoId }) {
         >
           {textoBotao}
         </button>
+        {situacao === "amigos" && (
+          <button
+            type="button"
+            style={{
+              ...styles.botao,
+              backgroundColor: "#fff",
+              color: "#b42318",
+              border: "1px solid #b42318",
+              fontSize: 16,
+            }}
+            onClick={() => {
+              if (window.confirm("Tem certeza de que deseja desfazer esta amizade?")) {
+                window.alert("Esta funcionalidade ainda não está integrada ao Xano. A amizade não foi alterada.");
+              }
+            }}
+          >
+            Desfazer amizade
+          </button>
+        )}
+        </div>
       )}
 
       {erro && (
