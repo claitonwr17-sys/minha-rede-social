@@ -400,7 +400,7 @@ function PesquisaUsuariosPerfil() {
 // BOTÃO DE AMIZADE
 // =====================================================
 
-function BotaoAmizadePerfil({ usuarioVisitadoId }) {
+function BotaoAmizadePerfil({ usuarioVisitadoId, aoDesfazerAmizade }) {
   const [situacao, setSituacao] = useState("carregando");
   const [solicitacaoRecebidaId, setSolicitacaoRecebidaId] =
     useState(null);
@@ -554,6 +554,49 @@ function BotaoAmizadePerfil({ usuarioVisitadoId }) {
       controller.abort();
     };
   }, [usuarioVisitadoId, tentativa]);
+
+  async function desfazerAmizade() {
+    const destinatarioId = Number(usuarioVisitadoId);
+    if (enviando || situacao !== "amigos" || !meuUsuarioId ||
+        !Number.isInteger(destinatarioId) || destinatarioId <= 0 ||
+        destinatarioId === meuUsuarioId) return;
+
+    if (!window.confirm("Tem certeza de que deseja desfazer esta amizade?")) return;
+
+    try {
+      setEnviando(true);
+      setErro("");
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("Faça login para continuar.");
+
+      const dados = await consultarJson(
+        `${XANO_BASE}/desfazer_amizade`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({ destinatario_id: destinatarioId }),
+        },
+        "a remoção da amizade"
+      );
+
+      if (dados?.success !== true) {
+        throw new Error("O Xano não confirmou a remoção da amizade.");
+      }
+      setSolicitacaoRecebidaId(null);
+      setSituacao("disponivel");
+      setTentativa((atual) => atual + 1);
+      aoDesfazerAmizade?.(destinatarioId);
+    } catch (error) {
+      console.error("Erro ao desfazer amizade:", error);
+      setErro(error.message || "Não foi possível desfazer a amizade.");
+    } finally {
+      setEnviando(false);
+    }
+  }
 
   async function adicionarAmigo() {
     if (
@@ -754,13 +797,10 @@ function BotaoAmizadePerfil({ usuarioVisitadoId }) {
               border: "1px solid #b42318",
               fontSize: 16,
             }}
-            onClick={() => {
-              if (window.confirm("Tem certeza de que deseja desfazer esta amizade?")) {
-                window.alert("Esta funcionalidade ainda não está integrada ao Xano. A amizade não foi alterada.");
-              }
-            }}
+            onClick={desfazerAmizade}
+            disabled={enviando}
           >
-            Desfazer amizade
+            {enviando ? "Processando..." : "Desfazer amizade"}
           </button>
         )}
         </div>
@@ -1412,6 +1452,7 @@ export default function Perfil() {
   const [totalAmigos, setTotalAmigos] = useState(null);
 const [erroAmigos, setErroAmigos] = useState("");
 const [mostrarListaAmigos, setMostrarListaAmigos] = useState(false);
+  const [versaoListaAmigos, setVersaoListaAmigos] = useState(0);
   const [carregandoPosts, setCarregandoPosts] =
     useState(true);
   const [erroPosts, setErroPosts] = useState("");
@@ -2408,6 +2449,10 @@ async function buscarTotalAmigos(usuarioId) {
               ) : (
                 <BotaoAmizadePerfil
                   usuarioVisitadoId={perfil.users_id}
+                  aoDesfazerAmizade={(usuarioId) => {
+                    buscarTotalAmigos(usuarioId);
+                    setVersaoListaAmigos((atual) => atual + 1);
+                  }}
                 />
               )}
             </div>
@@ -2487,7 +2532,7 @@ async function buscarTotalAmigos(usuarioId) {
       🤝 Amigos
     </h2>
 
-    <ListaAmigosPerfil usuarioId={perfil.users_id} />
+    <ListaAmigosPerfil key={versaoListaAmigos} usuarioId={perfil.users_id} />
   </section>
 )}
 
@@ -3139,4 +3184,3 @@ const styles = {
 };
 
 const contadorMensagens = { display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 24, height: 24, padding: "0 5px", boxSizing: "border-box", borderRadius: 999, backgroundColor: "#1877f2", color: "#fff", fontSize: 12, fontWeight: 700, marginLeft: "auto", flexShrink: 0 };
-
