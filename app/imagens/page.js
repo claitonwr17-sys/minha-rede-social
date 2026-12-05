@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 
 const XANO_BASE =
-  "https://x8ki-letl-twmt.n7.xano.io/api:Pg6r9BN3";
+  "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3";
 // =====================================================
 // CONRAD IA - PESQUISA DE USUÁRIOS
 // =====================================================

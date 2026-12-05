@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const XANO_BASE =
-  "https://x8ki-letl-twmt.n7.xano.io/api:Pg6r9BN3";
+  "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3";
 
 const XANO_POST_URL = `${XANO_BASE}/publicacoes_videos`;
 const XANO_GET_URL = `${XANO_BASE}/listar-publicacoes-videos`;

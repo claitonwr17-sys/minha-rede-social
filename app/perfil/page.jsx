@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-const XANO_BASE = "https://x8ki-letl-twmt.n7.xano.io/api:Pg6r9BN3";
+const XANO_BASE = "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3";
 
 // =====================================================
 // CONTROLE DE CONSULTAS AO XANO

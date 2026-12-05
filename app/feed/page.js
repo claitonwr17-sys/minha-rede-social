@@ -4,9 +4,9 @@ import "@fontsource/inter";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 const XANO_PESQUISAR_USUARIOS_URL =
-  "https://x8ki-letl-twmt.n7.xano.io/api:Pg6r9BN3/pesquisar_usuarios";
+  "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/pesquisar_usuarios";
 const XANO_CONTAR_MENSAGENS_URL =
-  "https://x8ki-letl-twmt.n7.xano.io/api:Pg6r9BN3/contar_mensagens_nao_lidas";
+  "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/contar_mensagens_nao_lidas";
 
 export default function Pag2() {
   const router = useRouter();
@@ -224,7 +224,7 @@ useEffect(() => {
   async function buscarPosts() {
     try {
       const response = await fetch(
-        "https://x8ki-letl-twmt.n7.xano.io/api:Pg6r9BN3/posts"
+        "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/posts"
       );
 
       const data = await response.json();
@@ -253,7 +253,7 @@ useEffect(() => {
 
     try {
       const response = await fetch(
-        "https://x8ki-letl-twmt.n7.xano.io/api:Pg6r9BN3/sentimento-gemini",
+        "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/sentimento-gemini",
         {
           method: "POST",
           headers: {
@@ -291,7 +291,7 @@ useEffect(() => {
       }
 
       const resposta = await fetch(
-        "https://x8ki-letl-twmt.n7.xano.io/api:Pg6r9BN3/POST_/salvar-post-texto",
+        "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/POST_/salvar-post-texto",
         {
           method: "POST",
           headers: {
@@ -339,7 +339,7 @@ useEffect(() => {
         : postAtual.amei || 0;
 
     try {
-      await fetch("https://x8ki-letl-twmt.n7.xano.io/api:Pg6r9BN3/PATCH", {
+      await fetch("https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/PATCH", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -807,7 +807,7 @@ useEffect(() => {
 
                   try {
                     await fetch(
-                      "https://x8ki-letl-twmt.n7.xano.io/api:Pg6r9BN3/PATCH",
+                      "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/PATCH",
                       {
                         method: "PATCH",
                         headers: {
