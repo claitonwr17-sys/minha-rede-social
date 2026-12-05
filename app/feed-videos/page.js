@@ -1,4 +1,3 @@
-
 "use client";
 
 import "@fontsource/inter";
@@ -457,9 +456,10 @@ function PesquisaUsuariosVideos() {
             </div>
           ) : (
             usuarios.map((usuario) => (
-              <div
+              <Link
                 key={usuario.id}
-                style={estilos.usuario}
+                href={`/perfil?users_id=${encodeURIComponent(usuario.users_id)}`}
+                style={{ ...estilos.usuario, cursor: "pointer", textDecoration: "none", color: "inherit" }}
               >
                 {usuario.foto_perfil ? (
                   <img
@@ -482,7 +482,7 @@ function PesquisaUsuariosVideos() {
                     @{usuario.username || "sem-username"}
                   </span>
                 </div>
-              </div>
+              </Link>
             ))
           )}
         </div>
