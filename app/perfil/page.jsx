@@ -831,6 +831,43 @@ function BotaoAmizadePerfil({ usuarioVisitadoId, aoDesfazerAmizade }) {
 // PÁGINA PERFIL
 // =====================================================
 
+function IdentificacaoSolicitante({ usuarioId }) {
+  const [perfil, setPerfil] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const token = localStorage.getItem("token");
+    setPerfil(null);
+    if (!token || !usuarioId) return () => controller.abort();
+    async function buscar() {
+      try {
+        const dados = await consultarJson(
+          `${XANO_BASE}/perfil_publico?users_id=${encodeURIComponent(usuarioId)}`,
+          { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, signal: controller.signal },
+          "o perfil do solicitante"
+        );
+        if (!controller.signal.aborted && Number(dados?.perfil?.users_id) === Number(usuarioId)) {
+          setPerfil(dados.perfil);
+        }
+      } catch (erro) {
+        if (!controller.signal.aborted) console.warn("Erro ao identificar solicitante:", erro);
+      }
+    }
+    buscar();
+    return () => controller.abort();
+  }, [usuarioId]);
+  const foto = obterUrlImagem(perfil?.foto_perfil);
+  const nome = perfil?.nome || `Usuário #${usuarioId}`;
+  return (
+    <a href={`/perfil?users_id=${encodeURIComponent(usuarioId)}`} style={{ display: "flex", alignItems: "center", gap: 12, color: "#222", textDecoration: "none", overflowWrap: "anywhere" }}>
+      {foto ? <img src={foto} alt={`Foto de ${nome}`} style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} /> : <span aria-hidden="true" style={{ fontSize: 24 }}>👤</span>}
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontWeight: 700 }}>{nome}</div>
+        {perfil?.username && <div style={{ color: "#666", fontSize: 14 }}>@{perfil.username}</div>}
+      </div>
+    </a>
+  );
+}
+
 function SolicitacoesRecebidasPerfil({ aoAceitar }) {
   const [solicitacoes, setSolicitacoes] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -845,7 +882,8 @@ function SolicitacoesRecebidasPerfil({ aoAceitar }) {
     const controller = new AbortController();
     let timer;
     let emConsulta = false;
-    let intervalo = 45000;
+    let intervalo = 15000;
+    let proximaConsulta = 0;
 
     async function carregarSolicitacoes() {
       if (controller.signal.aborted || document.hidden || emConsulta || respondendoRef.current) return;
@@ -872,8 +910,16 @@ function SolicitacoesRecebidasPerfil({ aoAceitar }) {
           }
         );
 
-        if (resposta.status === 429) intervalo = 120000;
-        else intervalo = 45000;
+        if (resposta.status === 429) {
+          intervalo = 120000;
+          const retry = resposta.headers.get("Retry-After");
+          if (retry) {
+            const segundos = Number(retry);
+            const espera = Number.isFinite(segundos) ? segundos * 1000 : Date.parse(retry) - Date.now();
+            if (Number.isFinite(espera)) intervalo = Math.max(intervalo, espera);
+          }
+        }
+        else intervalo = 15000;
         if (!resposta.ok) {
           throw new Error(
             resposta.status === 429
@@ -903,6 +949,7 @@ function SolicitacoesRecebidasPerfil({ aoAceitar }) {
         setErro(error.message || "Erro ao carregar solicitações.");
       } finally {
         emConsulta = false;
+        proximaConsulta = Date.now() + intervalo;
         if (!controller.signal.aborted) {
           setCarregando(false);
         }
@@ -911,14 +958,28 @@ function SolicitacoesRecebidasPerfil({ aoAceitar }) {
 
     async function ciclo() {
       clearTimeout(timer);
+      if (controller.signal.aborted || document.hidden || emConsulta) return;
+      const espera = proximaConsulta - Date.now();
+      if (espera > 0) {
+        timer = setTimeout(ciclo, espera);
+        return;
+      }
       await carregarSolicitacoes();
-      if (!controller.signal.aborted) timer = setTimeout(ciclo, intervalo);
+      if (!controller.signal.aborted && !document.hidden) timer = setTimeout(ciclo, intervalo);
     }
+    function aoVoltar() {
+      if (document.hidden) clearTimeout(timer);
+      else ciclo();
+    }
+    document.addEventListener("visibilitychange", aoVoltar);
+    window.addEventListener("focus", aoVoltar);
     ciclo();
 
     return () => {
       controller.abort();
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", aoVoltar);
+      window.removeEventListener("focus", aoVoltar);
     };
   }, [tentativa]);
 
@@ -1027,18 +1088,7 @@ function SolicitacoesRecebidasPerfil({ aoAceitar }) {
                 }}
               >
                 <div>
-                  <a
-                    href={`/perfil?users_id=${encodeURIComponent(
-                      solicitacao.solicitante_id
-                    )}`}
-                    style={{
-                      color: "#222",
-                      fontWeight: "bold",
-                      textDecoration: "none",
-                    }}
-                  >
-                    👤 Usuário #{solicitacao.solicitante_id}
-                  </a>
+                  <IdentificacaoSolicitante usuarioId={solicitacao.solicitante_id} />
 
                   <p
                     style={{
