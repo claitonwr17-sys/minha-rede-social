@@ -10,6 +10,7 @@ const XANO_BASE =
 // =====================================================
 
 function PesquisaUsuarios() {
+  const router = useRouter();
   const [busca, setBusca] = useState("");
   const [usuarios, setUsuarios] = useState([]);
   const [carregando, setCarregando] = useState(false);
@@ -255,7 +256,18 @@ function PesquisaUsuarios() {
             usuarios.map((usuario) => (
               <div
                 key={usuario.id}
-                style={estilos.usuario}
+                style={{ ...estilos.usuario, cursor: "pointer" }}
+                role="link"
+                tabIndex={0}
+                onClick={() => {
+                  router.push(`/perfil?users_id=${usuario.users_id}`);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    router.push(`/perfil?users_id=${usuario.users_id}`);
+                  }
+                }}
               >
                 {usuario.foto_perfil ? (
                   <img
