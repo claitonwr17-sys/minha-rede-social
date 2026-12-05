@@ -688,8 +688,8 @@ export default function PaginaMensagens() {
           .conrad-mensagens .cm-chat { min-height: 0 !important; }
           .conrad-mensagens .cm-chat-header { padding: 12px 14px !important; }
           .conrad-mensagens .cm-voltar { display: inline-flex; align-self: flex-start; align-items: center; min-height: 44px; padding: 8px 12px; background: #f0f2f5; color: #111; border: 0; border-radius: 10px; font-size: 14px; cursor: pointer; }
-          .conrad-mensagens .cm-history { padding: 14px !important; min-height: 160px !important; max-height: 46vh !important; max-height: 46dvh !important; overscroll-behavior: contain; }
-          .conrad-mensagens .cm-form { padding: 12px !important; }
+          .conrad-mensagens .cm-history { padding: 14px !important; min-height: 160px !important; max-height: 46vh !important; max-height: 46dvh !important; overscroll-behavior-y: auto; }
+          .conrad-mensagens .cm-form { padding: 12px !important; flex-shrink: 0; }
           .conrad-mensagens .cm-input { font-size: 16px !important; min-height: 44px; box-sizing: border-box; }
           .conrad-mensagens .cm-send { min-height: 44px; flex-shrink: 0; padding: 0 12px !important; }
           .conrad-mensagens .cm-contact { min-height: 56px; }
