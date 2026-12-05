@@ -765,45 +765,59 @@ export default function PaginaMensagens() {
                 </div>
               ) : (
                 usuarios.map((usuario) => (
-                  <button
+                  <div
                     key={
                       usuario.id ??
                       usuario.users_id
                     }
-                    type="button"
-                    style={styles.usuarioResultado}
-                    onClick={() => selecionarDestinatario(usuario)}
+                    style={{ ...styles.usuarioResultado, cursor: "default", boxSizing: "border-box" }}
                   >
-                    {obterUrlImagem(
-                      usuario.foto_perfil
-                    ) ? (
-                      <img
-                        src={obterUrlImagem(
-                          usuario.foto_perfil
-                        )}
-                        alt={`Foto de ${
-                          usuario.nome || "usuário"
-                        }`}
-                        style={styles.fotoUsuario}
-                      />
-                    ) : (
-                      <div style={styles.fotoVazia}>
-                        👤
-                      </div>
-                    )}
+                    <button
+                      type="button"
+                      style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0, padding: 0, border: 0, background: "transparent", textAlign: "left", fontFamily: "inherit", color: "inherit", cursor: "pointer", overflowWrap: "anywhere" }}
+                      onClick={() => router.push(`/perfil?users_id=${usuario.users_id}`)}
+                      disabled={enviando}
+                    >
+                      {obterUrlImagem(
+                        usuario.foto_perfil
+                      ) ? (
+                        <img
+                          src={obterUrlImagem(
+                            usuario.foto_perfil
+                          )}
+                          alt={`Foto de ${
+                            usuario.nome || "usuário"
+                          }`}
+                          style={styles.fotoUsuario}
+                        />
+                      ) : (
+                        <div style={styles.fotoVazia}>
+                          👤
+                        </div>
+                      )}
 
-                    <span style={styles.dadosUsuario}>
-                      <strong>
-                        {usuario.nome || "Usuário"}
-                      </strong>
+                      <span style={styles.dadosUsuario}>
+                        <strong>
+                          {usuario.nome || "Usuário"}
+                        </strong>
 
-                      <small style={styles.username}>
-                        @
-                        {usuario.username ||
-                          "sem-username"}
-                      </small>
-                    </span>
-                  </button>
+                        <small style={styles.username}>
+                          @
+                          {usuario.username ||
+                            "sem-username"}
+                        </small>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      style={{ border: 0, borderRadius: 8, background: "#e7f3ff", color: "#1877f2", padding: "8px", minHeight: 44, flexShrink: 0, cursor: "pointer", fontFamily: "inherit" }}
+                      onClick={() => selecionarDestinatario(usuario)}
+                      disabled={enviando}
+                      aria-label={`Enviar mensagem para ${usuario.nome || "usuário"}`}
+                    >
+                      💬 Mensagem
+                    </button>
+                  </div>
                 ))
               )}
             </div>
