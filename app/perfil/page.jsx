@@ -888,7 +888,7 @@ function IdentificacaoSolicitante({ usuarioId }) {
       try {
         const dados = await consultarJson(
           `${XANO_BASE}/perfil_publico?users_id=${encodeURIComponent(usuarioId)}`,
-          { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, signal },
+          { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, signal: controller.signal },
           "o perfil do solicitante"
         );
         if (!controller.signal.aborted && Number(dados?.perfil?.users_id) === Number(usuarioId)) {
