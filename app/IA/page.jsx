@@ -7,11 +7,15 @@ import { useRouter } from "next/navigation";
 const XANO_CONTAR_MENSAGENS_URL =
   "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/contar_mensagens_nao_lidas";
 
+const XANO_SOLICITACOES_RECEBIDAS_URL =
+  "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/listar_solicitacoes_recebidas";
+
 export default function IA() {
   const router = useRouter();
   const [menuMobileAberto, setMenuMobileAberto] = useState(false);
 
   const [mensagensNaoLidas, setMensagensNaoLidas] = useState(0);
+  const [solicitacoesPendentes, setSolicitacoesPendentes] = useState(0);
 
   // Contador geral: uma consulta por vez, somente com a página visível.
   useEffect(() => {
@@ -97,6 +101,93 @@ export default function IA() {
     };
   }, []);
 
+  // Contador de solicitações de amizade: uma consulta por vez, somente com a página visível.
+  useEffect(() => {
+    let ativo = true;
+    let timer;
+    let controller;
+    let emConsulta = false;
+    let proximaConsulta = 0;
+
+    async function atualizarSolicitacoes() {
+      if (!ativo || document.hidden || emConsulta) return;
+      clearTimeout(timer);
+      const espera = proximaConsulta - Date.now();
+      if (espera > 0) {
+        timer = setTimeout(atualizarSolicitacoes, espera);
+        return;
+      }
+      const token = localStorage.getItem("token");
+      if (!token) {
+        setSolicitacoesPendentes(0);
+        return;
+      }
+      emConsulta = true;
+      controller = new AbortController();
+      let intervalo = 15000;
+      try {
+        const resposta = await fetch(XANO_SOLICITACOES_RECEBIDAS_URL, {
+          method: "GET",
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!ativo || localStorage.getItem("token") !== token) return;
+        if (resposta.status === 429) {
+          intervalo = 120000;
+          const retryAfter = resposta.headers.get("Retry-After");
+          if (retryAfter) {
+            const segundos = Number(retryAfter);
+            const esperaServidor = Number.isFinite(segundos)
+              ? segundos * 1000 : Date.parse(retryAfter) - Date.now();
+            if (Number.isFinite(esperaServidor)) intervalo = Math.max(intervalo, esperaServidor);
+          }
+          return;
+        }
+        if (resposta.status === 401 || resposta.status === 403) {
+          setSolicitacoesPendentes(0);
+          intervalo = 120000;
+          return;
+        }
+        if (!resposta.ok) return;
+        const dados = await resposta.json();
+        const lista = Array.isArray(dados) ? dados : Array.isArray(dados?.items) ? dados.items : null;
+        if (!lista) return;
+        const total = lista.length;
+        if (ativo && localStorage.getItem("token") === token && Number.isInteger(total) && total >= 0) {
+          setSolicitacoesPendentes(total);
+        }
+      } catch (erro) {
+        if (erro.name !== "AbortError") console.error("Erro no contador de solicitações:", erro);
+      } finally {
+        emConsulta = false;
+        proximaConsulta = Date.now() + intervalo;
+        if (ativo && !document.hidden) timer = setTimeout(atualizarSolicitacoes, intervalo);
+      }
+    }
+
+    function aoMudarVisibilidade() {
+      clearTimeout(timer);
+      if (!document.hidden) atualizarSolicitacoes();
+    }
+    function aoMudarSessao(evento) {
+      if (evento.key === "token" || evento.key === null) {
+        setSolicitacoesPendentes(0);
+        if (!document.hidden) atualizarSolicitacoes();
+      }
+    }
+    atualizarSolicitacoes();
+    document.addEventListener("visibilitychange", aoMudarVisibilidade);
+    window.addEventListener("storage", aoMudarSessao);
+    return () => {
+      ativo = false;
+      clearTimeout(timer);
+      controller?.abort();
+      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
+      window.removeEventListener("storage", aoMudarSessao);
+    };
+  }, []);
+
   return (
     <div className="conrad-ia" style={{ display: "flex", backgroundColor: "#f5f5f7", minHeight: "100vh", fontFamily: "Inter, sans-serif", color: "#111" }}>
       <style>{`
@@ -132,6 +223,12 @@ export default function IA() {
         <button type="button" className="ci-toggle" aria-label={menuMobileAberto ? "Fechar menu" : "Abrir menu"} aria-expanded={menuMobileAberto} aria-controls="conrad-ia-menu" onClick={() => setMenuMobileAberto((aberto) => !aberto)}>
           <span aria-hidden="true">{menuMobileAberto ? "✕" : "☰"}</span>
           {mensagensNaoLidas > 0 && <span className="ci-badge" aria-label={`${mensagensNaoLidas} mensagens não lidas`}>{mensagensNaoLidas > 99 ? "99+" : mensagensNaoLidas}</span>}
+          {solicitacoesPendentes > 0 && (
+            <span className="ci-badge" style={mensagensNaoLidas > 0 ? { right: "auto", left: -4 } : undefined}
+              aria-label={`${solicitacoesPendentes} solicitações de amizade pendentes`}>
+              {solicitacoesPendentes > 99 ? "99+" : solicitacoesPendentes}
+            </span>
+          )}
         </button>
       </header>
       {menuMobileAberto && <button type="button" className="ci-backdrop" aria-label="Fechar menu" onClick={() => setMenuMobileAberto(false)} />}
@@ -150,7 +247,14 @@ export default function IA() {
             <span>IA</span>
           </div>
           <div style={menuItem} onClick={() => router.push("/imagens")}>📰 Feed</div>
-          <div style={menuItem} onClick={() => router.push("/perfil")}>👤 Perfil</div>
+          <div style={menuItem} onClick={() => router.push("/perfil")}>
+            <span>👤 Perfil</span>
+            {solicitacoesPendentes > 0 && (
+              <span style={contadorMensagens} aria-label={`${solicitacoesPendentes} solicitações de amizade pendentes`}>
+                {solicitacoesPendentes > 99 ? "99+" : solicitacoesPendentes}
+              </span>
+            )}
+          </div>
           {/* MENSAGENS PRIVADAS */}
           <div style={menuItem} onClick={() => router.push("/mensagens")} role="link" tabIndex={0}
             onKeyDown={(evento) => {
@@ -170,7 +274,7 @@ export default function IA() {
           <div style={menuItem} onClick={() => router.push("/politica-de-privacidade")}>🔒 Política de Privacidade</div>
           <div style={menuItem} onClick={() => router.push("/termos-de-uso")}>📜 Termos de Uso</div>
           {/* BOTÃO SAIR */}
-          <button type="button" onClick={() => { localStorage.removeItem("token"); router.push("/"); }}
+          <button type="button" onClick={() => { localStorage.removeItem("token"); setSolicitacoesPendentes(0); router.push("/"); }}
             style={{ backgroundColor: "#000", color: "#fff", border: "none", padding: "12px 16px", borderRadius: 10, cursor: "pointer", fontSize: 16, fontWeight: "bold", alignSelf: "flex-start", marginTop: 2 }}>
             Sair
           </button>
