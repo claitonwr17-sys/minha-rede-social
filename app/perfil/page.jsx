@@ -1595,6 +1595,7 @@ const [mostrarListaAmigos, setMostrarListaAmigos] = useState(false);
   const [editandoPerfil, setEditandoPerfil] =
     useState(false);
   const [nomeEditado, setNomeEditado] = useState("");
+  const [usernameEditado, setUsernameEditado] = useState("");
   const [bioEditada, setBioEditada] = useState("");
   const [salvandoPerfil, setSalvandoPerfil] =
     useState(false);
@@ -1936,6 +1937,7 @@ async function buscarTotalAmigos(usuarioId, signal, silencioso = false) {
     }
 
     setNomeEditado(perfil.nome || "");
+    setUsernameEditado(perfil.username || "");
     setBioEditada(perfil.bio || "");
     setErroEdicao("");
     setEditandoPerfil(true);
@@ -1956,19 +1958,30 @@ async function buscarTotalAmigos(usuarioId, signal, silencioso = false) {
       );
     }
 
-    const atualizado = await consultarJson(
-      `${XANO_BASE}/meu_perfil`,
-      {
-        method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify(campos),
+    const resposta = await fetch(`${XANO_BASE}/meu_perfil`, {
+      method: "PATCH",
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
       },
-      "a atualização do perfil"
-    );
+      body: JSON.stringify(campos),
+    });
+
+    if (!resposta.ok) {
+      const dadosErro = await resposta.json().catch(() => null);
+      const mensagem = dadosErro?.message;
+      if (typeof mensagem === "string" && (
+        mensagem === "Este nome de usuário já está em uso." ||
+        mensagem.startsWith("O nome de usuário deve conter de 3 a 30 caracteres")
+      )) {
+        throw new Error(mensagem);
+      }
+      throw new Error(obterMensagemHttp(resposta.status, "a atualização do perfil"));
+    }
+
+    const atualizado = await resposta.json();
 
     if (
       !atualizado ||
@@ -1986,14 +1999,8 @@ async function buscarTotalAmigos(usuarioId, signal, silencioso = false) {
   }
 
   function montarDadosPerfil(alteracoes = {}) {
-    return {
-      nome: perfil.nome || "",
-      username: perfil.username || "",
-      bio: perfil.bio || "",
-      foto_perfil: perfil.foto_perfil || "",
-      foto_capa: perfil.foto_capa || "",
-      ...alteracoes,
-    };
+    // O PATCH aceita alterações parciais. Não reenvia dados antigos.
+    return { ...alteracoes };
   }
 
   function aplicarPerfilAtualizado(atualizado) {
@@ -2014,12 +2021,18 @@ async function buscarTotalAmigos(usuarioId, signal, silencioso = false) {
     if (!perfil || operacaoEmAndamento) return;
 
     const nome = nomeEditado.trim();
+    const username = usernameEditado.trim().toLowerCase();
     const bio = bioEditada.trim();
 
     if (!nome) {
       setErroEdicao(
         "Informe um nome para o perfil."
       );
+      return;
+    }
+
+    if (!/^[a-z0-9_]{3,30}$/.test(username)) {
+      setErroEdicao("O nome de usuário deve conter de 3 a 30 caracteres, utilizando apenas letras, números e underline.");
       return;
     }
 
@@ -2030,6 +2043,7 @@ async function buscarTotalAmigos(usuarioId, signal, silencioso = false) {
       const atualizado = await atualizarPerfilXano(
         montarDadosPerfil({
           nome,
+          username,
           bio,
         })
       );
@@ -2765,6 +2779,32 @@ async function buscarTotalAmigos(usuarioId, signal, silencioso = false) {
               />
 
               <label
+                htmlFor="username-perfil"
+                style={styles.campoLabel}
+              >
+                Nome de usuário (@)
+              </label>
+
+              <input
+                id="username-perfil"
+                type="text"
+                maxLength={30}
+                value={usernameEditado}
+                onChange={(evento) => setUsernameEditado(evento.target.value)}
+                placeholder="lucas_teste"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-describedby="username-ajuda"
+                style={styles.campoInput}
+                disabled={salvandoPerfil}
+                required
+              />
+              <small id="username-ajuda" style={{ color: "#666", fontSize: 13, lineHeight: 1.4 }}>
+                De 3 a 30 caracteres: letras, números e underline (_), sem espaços ou @.
+              </small>
+
+              <label
                 htmlFor="bio-perfil"
                 style={styles.campoLabel}
               >
@@ -3275,6 +3315,9 @@ const styles = {
   modal: {
     width: "100%",
     maxWidth: 480,
+    boxSizing: "border-box",
+    maxHeight: "90vh",
+    overflowY: "auto",
     backgroundColor: "white",
     borderRadius: 18,
     padding: 28,
