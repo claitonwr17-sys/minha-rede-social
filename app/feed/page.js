@@ -308,23 +308,80 @@ useEffect(() => {
     document.removeEventListener("mousedown", fecharAoClicarFora);
   };
 }, []);
+  // Atualização automática do feed, sem recarregar a página.
+  const consultaPostsRef = useRef(null);
+  const pausaPostsRef = useRef(0);
+  const feedAtivoRef = useRef(false);
+
   useEffect(() => {
-    buscarPosts();
+    feedAtivoRef.current = true;
+    let ativo = true;
+    let timer;
+
+    async function atualizarFeed() {
+      clearTimeout(timer);
+      if (!ativo || document.hidden) return;
+      await buscarPosts(true);
+      if (ativo && !document.hidden) {
+        const espera = Math.max(15000, pausaPostsRef.current - Date.now());
+        clearTimeout(timer);
+        timer = setTimeout(atualizarFeed, espera);
+      }
+    }
+
+    function aoMudarVisibilidade() {
+      clearTimeout(timer);
+      if (!document.hidden) atualizarFeed();
+    }
+
+    atualizarFeed();
+    document.addEventListener("visibilitychange", aoMudarVisibilidade);
+    return () => {
+      ativo = false;
+      feedAtivoRef.current = false;
+      clearTimeout(timer);
+      consultaPostsRef.current?.abort();
+      consultaPostsRef.current = null;
+      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
+    };
   }, []);
 
-  async function buscarPosts() {
+  async function buscarPosts(automatico = false) {
+    if (!feedAtivoRef.current || !localStorage.getItem("token")) return;
+    if (Date.now() < pausaPostsRef.current) return;
+    if (automatico && consultaPostsRef.current) return;
+
+    // A atualização após uma ação do usuário tem prioridade.
+    consultaPostsRef.current?.abort();
+    const controller = new AbortController();
+    consultaPostsRef.current = controller;
+    const token = localStorage.getItem("token");
+
     try {
       const response = await fetch(
-        "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/posts"
+        "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/posts",
+        { cache: "no-store", signal: controller.signal }
       );
 
+      if (response.status === 429) {
+        const retryAfter = response.headers.get("Retry-After");
+        const segundos = Number(retryAfter);
+        const esperaServidor = retryAfter
+          ? (Number.isFinite(segundos) ? segundos * 1000 : Date.parse(retryAfter) - Date.now())
+          : 0;
+        pausaPostsRef.current = Date.now() + Math.max(120000, Number.isFinite(esperaServidor) ? esperaServidor : 0);
+        return;
+      }
+      if (!response.ok) throw new Error(`Erro ao buscar posts: ${response.status}`);
       const data = await response.json();
-
+      if (!Array.isArray(data)) throw new Error("Lista de posts inválida");
+      if (controller.signal.aborted || !feedAtivoRef.current || localStorage.getItem("token") !== token) return;
       const ordenado = data.sort((a, b) => b.id - a.id);
-
       setPosts(ordenado);
     } catch (error) {
-      console.error("Erro ao buscar posts", error);
+      if (error.name !== "AbortError") console.error("Erro ao buscar posts", error);
+    } finally {
+      if (consultaPostsRef.current === controller) consultaPostsRef.current = null;
     }
   }
 
