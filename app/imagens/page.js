@@ -894,6 +894,8 @@ export default function Imagens() {
       if (!lista) throw new Error("O Xano retornou uma lista de imagens inválida.");
       if (controller.signal.aborted || !feedAtivoRef.current || obterToken() !== token) return;
 
+      // Mais recentes primeiro, como na Home.
+      lista.sort((a, b) => Number(b.id) - Number(a.id));
       setImagens((anterior) => JSON.stringify(anterior) === JSON.stringify(lista) ? anterior : lista);
       setPostSelecionado((anterior) => anterior ? lista.find((img) => img.id === anterior.id) || anterior : anterior);
     } catch (erro) {

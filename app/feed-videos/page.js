@@ -862,6 +862,8 @@ export default function FeedVideos() {
         // Descarta uma resposta que possa sobrescrever uma interação local.
         if (versao !== versaoInteracoesRef.current || interacoesEmAndamentoRef.current.size) return;
 
+        // Mais recentes primeiro, como na Home.
+        lista.sort((a, b) => Number(b.id) - Number(a.id));
         setVideos((anteriores) =>
           JSON.stringify(anteriores) === JSON.stringify(lista) ? anteriores : lista
         );
