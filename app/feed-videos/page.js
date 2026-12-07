@@ -800,51 +800,129 @@ export default function FeedVideos() {
   // CARREGAR VÍDEOS DO XANO
   // =====================================================
 
-  const carregarVideos = useCallback(async () => {
-    try {
-      setCarregandoVideos(true);
-      setErroFeed("");
+  const consultaFeedRef = useRef(null);
+  const pausaFeedAteRef = useRef(0);
+  const versaoInteracoesRef = useRef(0);
+  const feedAtivoRef = useRef(false);
+  const feedCarregadoRef = useRef(false);
 
-      const resposta = await fetch(XANO_GET_URL, {
-        method: "GET",
-        cache: "no-store",
-      });
-
-      if (!resposta.ok) {
-        throw new Error(
-          `Erro ao carregar vídeos: ${resposta.status}`
-        );
-      }
-
-      const dados = await resposta.json();
-
-      const lista = Array.isArray(dados)
-        ? dados
-        : Array.isArray(dados?.api1)
-          ? dados.api1
-          : Array.isArray(dados?.data)
-            ? dados.data
-            : null;
-
-      if (!lista) {
-        throw new Error(
-          "O Xano retornou uma lista de vídeos inválida."
-        );
-      }
-
-      setVideos(lista);
-    } catch (erro) {
-      console.error("Erro ao carregar vídeos:", erro);
-      setErroFeed(
-        erro.message || "Erro ao carregar vídeos."
-      );
-    } finally {
-      setCarregandoVideos(false);
+  const carregarVideos = useCallback(async ({ silencioso = false, aposPublicar = false } = {}) => {
+    if (consultaFeedRef.current) {
+      if (!aposPublicar) return consultaFeedRef.current.promessa;
+      await consultaFeedRef.current.promessa;
+      if (!feedAtivoRef.current) return;
+      return carregarVideos({ silencioso, aposPublicar: true });
     }
+
+    if (!feedAtivoRef.current || Date.now() < pausaFeedAteRef.current) return;
+    if (silencioso && (document.hidden || interacoesEmAndamentoRef.current.size)) return;
+
+    const controller = new AbortController();
+    const versao = versaoInteracoesRef.current;
+    const inicial = !feedCarregadoRef.current;
+    const consulta = { controller, promessa: null };
+
+    consulta.promessa = (async () => {
+      try {
+        if (inicial && !silencioso) setCarregandoVideos(true);
+
+        const resposta = await fetch(XANO_GET_URL, {
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        if (resposta.status === 429) {
+          const retryAfter = resposta.headers.get("Retry-After");
+          const segundos = Number(retryAfter);
+          const espera = retryAfter
+            ? (Number.isFinite(segundos) ? segundos * 1000 : Date.parse(retryAfter) - Date.now())
+            : 0;
+          pausaFeedAteRef.current = Date.now() + Math.max(120000, Number.isFinite(espera) ? espera : 0);
+        }
+
+        if (!resposta.ok) {
+          throw new Error(`Erro ao carregar vídeos: ${resposta.status}`);
+        }
+
+        const dados = await resposta.json();
+        const lista = Array.isArray(dados)
+          ? dados
+          : Array.isArray(dados?.api1)
+            ? dados.api1
+            : Array.isArray(dados?.data)
+              ? dados.data
+              : null;
+
+        if (!lista) {
+          throw new Error("O Xano retornou uma lista de vídeos inválida.");
+        }
+
+        if (!feedAtivoRef.current || controller.signal.aborted) return;
+        // Descarta uma resposta que possa sobrescrever uma interação local.
+        if (versao !== versaoInteracoesRef.current || interacoesEmAndamentoRef.current.size) return;
+
+        setVideos((anteriores) =>
+          JSON.stringify(anteriores) === JSON.stringify(lista) ? anteriores : lista
+        );
+        feedCarregadoRef.current = true;
+        setErroFeed("");
+      } catch (erro) {
+        if (erro.name !== "AbortError" && feedAtivoRef.current && !controller.signal.aborted) {
+          console.error("Erro ao carregar vídeos:", erro);
+          // Não desmonta os players por uma falha temporária de atualização.
+          if (!feedCarregadoRef.current) {
+            setErroFeed(erro.message || "Erro ao carregar vídeos.");
+          }
+        }
+      } finally {
+        if (consultaFeedRef.current === consulta) {
+          consultaFeedRef.current = null;
+          if (feedAtivoRef.current) setCarregandoVideos(false);
+        }
+      }
+    })();
+
+    consultaFeedRef.current = consulta;
+    return consulta.promessa;
   }, []);
 
   useEffect(() => {
-    carregarVideos();
+    feedAtivoRef.current = true;
+    let ativo = true;
+    let timer;
+
+    async function atualizarFeed(inicial = false) {
+      clearTimeout(timer);
+      if (!ativo || document.hidden) return;
+      const espera = pausaFeedAteRef.current - Date.now();
+      if (espera > 0) {
+        timer = setTimeout(atualizarFeed, espera);
+        return;
+      }
+
+      await carregarVideos({ silencioso: !inicial });
+      if (ativo && !document.hidden) {
+        clearTimeout(timer);
+        timer = setTimeout(atualizarFeed, Math.max(15000, pausaFeedAteRef.current - Date.now()));
+      }
+    }
+
+    function aoMudarVisibilidade() {
+      clearTimeout(timer);
+      if (!document.hidden) atualizarFeed();
+    }
+
+    atualizarFeed(true);
+    document.addEventListener("visibilitychange", aoMudarVisibilidade);
+    return () => {
+      ativo = false;
+      feedAtivoRef.current = false;
+      clearTimeout(timer);
+      consultaFeedRef.current?.controller.abort();
+      consultaFeedRef.current = null;
+      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
+    };
   }, [carregarVideos]);
 
   // =====================================================
@@ -858,6 +936,7 @@ export default function FeedVideos() {
       return false;
     }
 
+    versaoInteracoesRef.current += 1;
     interacoesEmAndamentoRef.current.add(id);
 
     setAtualizandoInteracao((anterior) => ({
@@ -934,6 +1013,7 @@ export default function FeedVideos() {
       );
       return false;
     } finally {
+      versaoInteracoesRef.current += 1;
       interacoesEmAndamentoRef.current.delete(id);
 
       setAtualizandoInteracao((anterior) => ({
@@ -1279,7 +1359,7 @@ export default function FeedVideos() {
         );
       }
 
-      await carregarVideos();
+      await carregarVideos({ aposPublicar: true });
 
       if (!analisandoVideo) {
         cancelarVideo();
@@ -2146,7 +2226,7 @@ export default function FeedVideos() {
                 <button
                   type="button"
                   style={styles.botaoCancelar}
-                  onClick={carregarVideos}
+                  onClick={() => carregarVideos()}
                 >
                   Tentar novamente
                 </button>
@@ -2163,8 +2243,7 @@ export default function FeedVideos() {
                 </div>
               )}
 
-            {!erroFeed &&
-              videos.map((item) => {
+            {videos.map((item) => {
                 const id = String(
                   item.id ??
                   item.id_cloudinary ??
