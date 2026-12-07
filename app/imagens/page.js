@@ -303,6 +303,7 @@ export default function Imagens() {
   const [menuMobileAberto, setMenuMobileAberto] = useState(false);
 
   const [mensagensNaoLidas, setMensagensNaoLidas] = useState(0);
+  const [solicitacoesPendentes, setSolicitacoesPendentes] = useState(0);
 
   // Contador geral: uma consulta por vez, somente com a página visível.
   useEffect(() => {
@@ -388,6 +389,93 @@ export default function Imagens() {
     };
   }, []);
 
+
+  // Contador de solicitações de amizade: uma consulta por vez, somente com a página visível.
+  useEffect(() => {
+    let ativo = true;
+    let timer;
+    let controller;
+    let emConsulta = false;
+    let proximaConsulta = 0;
+
+    async function atualizarSolicitacoes() {
+      if (!ativo || document.hidden || emConsulta) return;
+      clearTimeout(timer);
+      const espera = proximaConsulta - Date.now();
+      if (espera > 0) {
+        timer = setTimeout(atualizarSolicitacoes, espera);
+        return;
+      }
+      const token = localStorage.getItem("token");
+      if (!token) {
+        setSolicitacoesPendentes(0);
+        return;
+      }
+      emConsulta = true;
+      controller = new AbortController();
+      let intervalo = 15000;
+      try {
+        const resposta = await fetch(`${XANO_BASE}/listar_solicitacoes_recebidas`, {
+          method: "GET",
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!ativo || localStorage.getItem("token") !== token) return;
+        if (resposta.status === 429) {
+          intervalo = 120000;
+          const retryAfter = resposta.headers.get("Retry-After");
+          if (retryAfter) {
+            const segundos = Number(retryAfter);
+            const esperaServidor = Number.isFinite(segundos)
+              ? segundos * 1000 : Date.parse(retryAfter) - Date.now();
+            if (Number.isFinite(esperaServidor)) intervalo = Math.max(intervalo, esperaServidor);
+          }
+          return;
+        }
+        if (resposta.status === 401 || resposta.status === 403) {
+          setSolicitacoesPendentes(0);
+          intervalo = 120000;
+          return;
+        }
+        if (!resposta.ok) return;
+        const dados = await resposta.json();
+        const lista = Array.isArray(dados) ? dados : Array.isArray(dados?.items) ? dados.items : null;
+        if (!lista) return;
+        const total = lista.length;
+        if (ativo && localStorage.getItem("token") === token && Number.isInteger(total) && total >= 0) {
+          setSolicitacoesPendentes(total);
+        }
+      } catch (erro) {
+        if (erro.name !== "AbortError") console.error("Erro no contador de solicitações:", erro);
+      } finally {
+        emConsulta = false;
+        proximaConsulta = Date.now() + intervalo;
+        if (ativo && !document.hidden) timer = setTimeout(atualizarSolicitacoes, intervalo);
+      }
+    }
+
+    function aoMudarVisibilidade() {
+      clearTimeout(timer);
+      if (!document.hidden) atualizarSolicitacoes();
+    }
+    function aoMudarSessao(evento) {
+      if (evento.key === "token" || evento.key === null) {
+        setSolicitacoesPendentes(0);
+        if (!document.hidden) atualizarSolicitacoes();
+      }
+    }
+    atualizarSolicitacoes();
+    document.addEventListener("visibilitychange", aoMudarVisibilidade);
+    window.addEventListener("storage", aoMudarSessao);
+    return () => {
+      ativo = false;
+      clearTimeout(timer);
+      controller?.abort();
+      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
+      window.removeEventListener("storage", aoMudarSessao);
+    };
+  }, []);
 
   const [imagens, setImagens] = useState([]);
   const [novoComentario, setNovoComentario] = useState("");
@@ -1064,6 +1152,12 @@ export default function Imagens() {
               {mensagensNaoLidas > 99 ? "99+" : mensagensNaoLidas}
             </span>
           )}
+          {solicitacoesPendentes > 0 && (
+            <span className="ci-menu-badge" style={mensagensNaoLidas > 0 ? { right: "auto", left: -4 } : undefined}
+              aria-label={`${solicitacoesPendentes} solicitações de amizade pendentes`}>
+              {solicitacoesPendentes > 99 ? "99+" : solicitacoesPendentes}
+            </span>
+          )}
         </button>
       </header>
       {menuMobileAberto && (
@@ -1131,10 +1225,15 @@ export default function Imagens() {
         </div>
 
         <div
-          className="ci-menu-item" style={styles.menu}
+          className="ci-menu-item" style={{ ...styles.menu, display: "flex", alignItems: "center", gap: 6 }}
           onClick={() => router.push("/perfil")}
         >
-          👤 Perfil
+          <span>👤 Perfil</span>
+          {solicitacoesPendentes > 0 && (
+            <span style={contadorMensagens} aria-label={`${solicitacoesPendentes} solicitações de amizade pendentes`}>
+              {solicitacoesPendentes > 99 ? "99+" : solicitacoesPendentes}
+            </span>
+          )}
         </div>
         
 {/* MENSAGENS PRIVADAS */}
