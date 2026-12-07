@@ -1773,6 +1773,17 @@ export default function FeedVideos() {
     <div className="conrad-videos" style={styles.page}>
       <style>{`
         .conrad-videos .cv-mobile-bar, .conrad-videos .cv-menu-backdrop { display: none; }
+        @media (min-width: 768px) {
+          .conrad-videos .cv-sidebar {
+            position: sticky;
+            top: 0;
+            align-self: flex-start;
+            height: 100vh;
+            box-sizing: border-box;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+          }
+        }
         @media (max-width: 767px) {
           .conrad-videos { display: block !important; width: 100%; min-width: 0; }
           .conrad-videos .cv-mobile-bar { display: flex; position: fixed; top: 0; left: 0; right: 0; height: 60px; padding: 8px 12px; box-sizing: border-box; align-items: center; justify-content: space-between; background: white; z-index: 1000; }
