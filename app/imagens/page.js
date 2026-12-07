@@ -685,6 +685,7 @@ export default function Imagens() {
 
       // Atualiza a curtida sem recarregar o Feed inteiro.
       // Mantém a ordem e a posição das imagens na tela.
+      consultaImagensRef.current?.abort();
       setImagens((listaAnterior) =>
         listaAnterior.map((imagem) =>
           imagem.id === post.id
@@ -732,6 +733,7 @@ export default function Imagens() {
 
       // Atualiza apenas a publicação selecionada.
       // Não recarrega o Feed inteiro.
+      consultaImagensRef.current?.abort();
       setImagens((listaAnterior) =>
         listaAnterior.map((imagem) =>
           imagem.id === post.id
@@ -811,50 +813,95 @@ export default function Imagens() {
   // CARREGAMENTO INICIAL
   // =====================================================
 
+  const consultaImagensRef = useRef(null);
+  const pausaImagensRef = useRef(0);
+  const feedAtivoRef = useRef(false);
+
   useEffect(() => {
     carregarPerfilAtual();
-    carregarFeed();
+    feedAtivoRef.current = true;
+    let ativo = true;
+    let timer;
+
+    async function atualizarFeed(inicial = false) {
+      clearTimeout(timer);
+      if (!ativo || document.hidden) return;
+      await carregarFeed(!inicial);
+      if (ativo && !document.hidden) {
+        clearTimeout(timer);
+        timer = setTimeout(atualizarFeed, Math.max(15000, pausaImagensRef.current - Date.now()));
+      }
+    }
+
+    function aoMudarVisibilidade() {
+      clearTimeout(timer);
+      if (!document.hidden) atualizarFeed();
+    }
+
+    atualizarFeed(true);
+    document.addEventListener("visibilitychange", aoMudarVisibilidade);
+    return () => {
+      ativo = false;
+      feedAtivoRef.current = false;
+      clearTimeout(timer);
+      consultaImagensRef.current?.abort();
+      consultaImagensRef.current = null;
+      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
+    };
   }, []);
 
   // =====================================================
   // CARREGAR FEED DE IMAGENS
   // =====================================================
 
-  async function carregarFeed() {
+  async function carregarFeed(automatico = false) {
+    if (!feedAtivoRef.current || !obterToken()) return;
+    if (Date.now() < pausaImagensRef.current) return;
+    if (automatico && consultaImagensRef.current) return;
+
+    // Publicações e comentários do usuário têm prioridade sobre a consulta periódica.
+    consultaImagensRef.current?.abort();
+    const controller = new AbortController();
+    consultaImagensRef.current = controller;
+    const token = obterToken();
+
     try {
-      setErroFeed("");
+      if (!automatico) setErroFeed("");
 
-      const res = await fetch(
-        `${XANO_BASE}/get_imagens`,
-        {
-          cache: "no-store",
-        }
-      );
+      const res = await fetch(`${XANO_BASE}/get_imagens`, {
+        cache: "no-store",
+        signal: controller.signal,
+      });
 
+      if (controller.signal.aborted || !feedAtivoRef.current || obterToken() !== token) return;
+      if (res.status === 429) {
+        const retryAfter = res.headers.get("Retry-After");
+        const segundos = Number(retryAfter);
+        const esperaServidor = retryAfter
+          ? (Number.isFinite(segundos) ? segundos * 1000 : Date.parse(retryAfter) - Date.now())
+          : 0;
+        pausaImagensRef.current = Date.now() + Math.max(120000, Number.isFinite(esperaServidor) ? esperaServidor : 0);
+        return;
+      }
       if (!res.ok) {
-        throw new Error(
-          `Erro ao carregar imagens. Código: ${res.status}`
-        );
+        throw new Error(`Erro ao carregar imagens. Código: ${res.status}`);
       }
 
       const data = await res.json();
+      const lista = Array.isArray(data) ? data
+        : Array.isArray(data?.items) ? data.items
+        : Array.isArray(data?.result) ? data.result : null;
+      if (!lista) throw new Error("O Xano retornou uma lista de imagens inválida.");
+      if (controller.signal.aborted || !feedAtivoRef.current || obterToken() !== token) return;
 
-      let lista = [];
-
-      if (Array.isArray(data)) {
-        lista = data;
-      } else if (Array.isArray(data?.items)) {
-        lista = data.items;
-      } else if (Array.isArray(data?.result)) {
-        lista = data.result;
-      }
-
-      setImagens(lista);
+      setImagens((anterior) => JSON.stringify(anterior) === JSON.stringify(lista) ? anterior : lista);
+      setPostSelecionado((anterior) => anterior ? lista.find((img) => img.id === anterior.id) || anterior : anterior);
     } catch (erro) {
+      if (erro.name === "AbortError" || controller.signal.aborted || !feedAtivoRef.current) return;
       console.error("Erro ao carregar Feed:", erro);
-      setErroFeed(
-        erro.message || "Não foi possível carregar as imagens."
-      );
+      if (!automatico) setErroFeed(erro.message || "Não foi possível carregar as imagens.");
+    } finally {
+      if (consultaImagensRef.current === controller) consultaImagensRef.current = null;
     }
   }
 
