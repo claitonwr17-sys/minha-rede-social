@@ -8,6 +8,9 @@ const XANO_PESQUISAR_USUARIOS_URL =
 const XANO_CONTAR_MENSAGENS_URL =
   "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/contar_mensagens_nao_lidas";
 
+const XANO_SOLICITACOES_RECEBIDAS_URL =
+  "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/listar_solicitacoes_recebidas";
+
 export default function Pag2() {
   const router = useRouter();
 
@@ -22,6 +25,7 @@ export default function Pag2() {
   const [hoverItem, setHoverItem] = useState("");
   const [menuMobileAberto, setMenuMobileAberto] = useState(false);
   const [mensagensNaoLidas, setMensagensNaoLidas] = useState(0);
+  const [solicitacoesPendentes, setSolicitacoesPendentes] = useState(0);
 
   // Contador geral: uma consulta por vez, somente com a página visível.
   useEffect(() => {
@@ -96,6 +100,93 @@ export default function Pag2() {
       }
     }
     atualizarContador();
+    document.addEventListener("visibilitychange", aoMudarVisibilidade);
+    window.addEventListener("storage", aoMudarSessao);
+    return () => {
+      ativo = false;
+      clearTimeout(timer);
+      controller?.abort();
+      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
+      window.removeEventListener("storage", aoMudarSessao);
+    };
+  }, []);
+
+  // Contador de solicitações de amizade: uma consulta por vez, somente com a página visível.
+  useEffect(() => {
+    let ativo = true;
+    let timer;
+    let controller;
+    let emConsulta = false;
+    let proximaConsulta = 0;
+
+    async function atualizarSolicitacoes() {
+      if (!ativo || document.hidden || emConsulta) return;
+      clearTimeout(timer);
+      const espera = proximaConsulta - Date.now();
+      if (espera > 0) {
+        timer = setTimeout(atualizarSolicitacoes, espera);
+        return;
+      }
+      const token = localStorage.getItem("token");
+      if (!token) {
+        setSolicitacoesPendentes(0);
+        return;
+      }
+      emConsulta = true;
+      controller = new AbortController();
+      let intervalo = 15000;
+      try {
+        const resposta = await fetch(XANO_SOLICITACOES_RECEBIDAS_URL, {
+          method: "GET",
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!ativo || localStorage.getItem("token") !== token) return;
+        if (resposta.status === 429) {
+          intervalo = 120000;
+          const retryAfter = resposta.headers.get("Retry-After");
+          if (retryAfter) {
+            const segundos = Number(retryAfter);
+            const esperaServidor = Number.isFinite(segundos)
+              ? segundos * 1000 : Date.parse(retryAfter) - Date.now();
+            if (Number.isFinite(esperaServidor)) intervalo = Math.max(intervalo, esperaServidor);
+          }
+          return;
+        }
+        if (resposta.status === 401 || resposta.status === 403) {
+          setSolicitacoesPendentes(0);
+          intervalo = 120000;
+          return;
+        }
+        if (!resposta.ok) return;
+        const dados = await resposta.json();
+        const lista = Array.isArray(dados) ? dados : Array.isArray(dados?.items) ? dados.items : null;
+        if (!lista) return;
+        const total = lista.length;
+        if (ativo && localStorage.getItem("token") === token && Number.isInteger(total) && total >= 0) {
+          setSolicitacoesPendentes(total);
+        }
+      } catch (erro) {
+        if (erro.name !== "AbortError") console.error("Erro no contador de solicitações:", erro);
+      } finally {
+        emConsulta = false;
+        proximaConsulta = Date.now() + intervalo;
+        if (ativo && !document.hidden) timer = setTimeout(atualizarSolicitacoes, intervalo);
+      }
+    }
+
+    function aoMudarVisibilidade() {
+      clearTimeout(timer);
+      if (!document.hidden) atualizarSolicitacoes();
+    }
+    function aoMudarSessao(evento) {
+      if (evento.key === "token" || evento.key === null) {
+        setSolicitacoesPendentes(0);
+        if (!document.hidden) atualizarSolicitacoes();
+      }
+    }
+    atualizarSolicitacoes();
     document.addEventListener("visibilitychange", aoMudarVisibilidade);
     window.addEventListener("storage", aoMudarSessao);
     return () => {
@@ -240,6 +331,7 @@ useEffect(() => {
   function logout() {
     localStorage.removeItem("token");
     setMensagensNaoLidas(0);
+    setSolicitacoesPendentes(0);
     router.push("/");
   }
 
@@ -417,6 +509,13 @@ useEffect(() => {
           {mensagensNaoLidas > 0 && (
             <span className="ch-menu-badge" aria-label={`${mensagensNaoLidas} mensagens não lidas`}>
               {mensagensNaoLidas > 99 ? "99+" : mensagensNaoLidas}
+            </span>
+          )}
+          {solicitacoesPendentes > 0 && (
+            <span className="ch-menu-badge"
+              style={mensagensNaoLidas > 0 ? { right: "auto", left: -4 } : undefined}
+              aria-label={`${solicitacoesPendentes} solicitações de amizade pendentes`}>
+              {solicitacoesPendentes > 99 ? "99+" : solicitacoesPendentes}
             </span>
           )}
         </button>
@@ -605,7 +704,15 @@ useEffect(() => {
           onMouseLeave={() => setHoverItem("")}
           onClick={() => router.push("/perfil")}
         >
-          👤 Perfil
+          <span style={styles.menuMensagens}>
+            <span>👤 Perfil</span>
+            {solicitacoesPendentes > 0 && (
+              <span style={styles.contadorMensagens}
+                aria-label={`${solicitacoesPendentes} solicitações de amizade pendentes`}>
+                {solicitacoesPendentes > 99 ? "99+" : solicitacoesPendentes}
+              </span>
+            )}
+          </span>
         </div>
         
 {/* MENSAGENS PRIVADAS */}
