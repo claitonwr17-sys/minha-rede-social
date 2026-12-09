@@ -146,16 +146,19 @@ function extrairLista(dados) {
 
 async function consultarPublicacoes() {
   const agora = Date.now();
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    throw new Error("Faça login novamente.");
+  }
 
   if (
     cachePublicacoes &&
+    cachePublicacoes.token === token &&
     cachePublicacoes.expiraEm > agora
   ) {
     return cachePublicacoes.promise;
   }
-
-  // Consultas sequenciais, com pequeno intervalo.
-  // Isso reduz o pico de requisições simultâneas.
 
   const promise = (async () => {
     const endpoints = [
@@ -181,7 +184,14 @@ async function consultarPublicacoes() {
       try {
         const dados = await consultarJson(
           url,
-          {},
+          nome === "videos"
+            ? {
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                  Accept: "application/json",
+                },
+              }
+            : {},
           `publicações de ${nome}`
         );
 
@@ -196,6 +206,7 @@ async function consultarPublicacoes() {
   })();
 
   const entrada = {
+    token,
     promise,
     expiraEm: agora + 30000,
   };

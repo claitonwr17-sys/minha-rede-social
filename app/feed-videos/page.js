@@ -826,11 +826,12 @@ export default function FeedVideos() {
       try {
         if (inicial && !silencioso) setCarregandoVideos(true);
 
-        const resposta = await fetch(XANO_GET_URL, {
-          method: "GET",
-          cache: "no-store",
-          signal: controller.signal,
-        });
+       const resposta = await fetch(XANO_GET_URL, {
+  method: "GET",
+  headers: headersAutenticados(),
+  cache: "no-store",
+  signal: controller.signal,
+});
 
         if (resposta.status === 429) {
           const retryAfter = resposta.headers.get("Retry-After");
