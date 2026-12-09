@@ -17,6 +17,7 @@ export default function Pag2() {
   const [texto, setTexto] = useState("");
   const [posts, setPosts] = useState([]);
   const [respostaIA, setRespostaIA] = useState("");
+  const [analiseId, setAnaliseId] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const [mostrarModal, setMostrarModal] = useState(false);
@@ -399,7 +400,8 @@ useEffect(() => {
     router.push("/");
   }
 
-  async function publicarPost() {
+ 
+async function publicarPost() {
   if (!texto.trim()) {
     alert("Digite alguma coisa");
     return;
@@ -413,6 +415,7 @@ useEffect(() => {
   }
 
   setLoading(true);
+  setAnaliseId(null);
 
   try {
     const response = await fetch(
@@ -440,6 +443,11 @@ useEffect(() => {
       throw new Error("Resposta da IA inválida");
     }
 
+    if (!Number.isSafeInteger(data.analise_id) || data.analise_id <= 0) {
+      throw new Error("Identificador da análise inválido");
+    }
+
+    setAnaliseId(data.analise_id);
     setRespostaIA(resposta);
     setTextoPendente(texto);
     setMostrarModal(true);
@@ -451,47 +459,55 @@ useEffect(() => {
   }
 }
 
-  async function confirmarPostagem() {
-    try {
-      const token = localStorage.getItem("token");
 
-      if (!token) {
-        alert("Sua sessão expirou. Faça login novamente.");
-        return;
-      }
+  
+async function confirmarPostagem() {
+  try {
+    const token = localStorage.getItem("token");
 
-      const resposta = await fetch(
-        "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/POST_/salvar-post-texto",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            texto: textoPendente,
-            resposta_da_api: respostaIA,
-          }),
-        }
-      );
-
-      if (!resposta.ok) {
-        throw new Error(
-          `Erro ao salvar publicação: ${resposta.status}`
-        );
-      }
-
-      await buscarPosts();
-
-      setTexto("");
-      setTextoPendente("");
-      setMostrarModal(false);
-      setRespostaIA("");
-    } catch (error) {
-      console.error("Erro ao salvar post:", error);
-      alert("Erro ao salvar post");
+    if (!token) {
+      alert("Sua sessão expirou. Faça login novamente.");
+      return;
     }
+
+    if (!Number.isSafeInteger(analiseId) || analiseId <= 0) {
+      alert("Análise inválida. Solicite uma nova análise.");
+      return;
+    }
+
+    const resposta = await fetch(
+      "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/POST_/salvar-post-texto",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          analise_id: analiseId,
+        }),
+      }
+    );
+
+    if (!resposta.ok) {
+      throw new Error(
+        `Erro ao salvar publicação: ${resposta.status}`
+      );
+    }
+
+    await buscarPosts();
+
+    setTexto("");
+    setTextoPendente("");
+    setMostrarModal(false);
+    setRespostaIA("");
+    setAnaliseId(null);
+  } catch (error) {
+    console.error("Erro ao salvar post:", error);
+    alert("Erro ao salvar post");
   }
+}
+
 
   async function reagirPost(id, tipo) {
     const postAtual = posts.find((p) => p.id === id);
@@ -1036,12 +1052,17 @@ useEffect(() => {
             <div className="ch-modal-text" style={styles.modalText}>{respostaIA}</div>
 
             <div className="ch-modal-buttons" style={styles.modalButtons}>
-              <button
-                onClick={() => setMostrarModal(false)}
-                style={styles.cancelButton}
-              >
-                Cancelar
-              </button>
+             <button
+  onClick={() => {
+    setMostrarModal(false);
+    setAnaliseId(null);
+    setRespostaIA("");
+    setTextoPendente("");
+  }}
+  style={styles.cancelButton}
+>
+  Cancelar
+</button>
 
               <button
                 onClick={confirmarPostagem}
