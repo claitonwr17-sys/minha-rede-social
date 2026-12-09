@@ -358,11 +358,18 @@ useEffect(() => {
     const token = localStorage.getItem("token");
 
     try {
-      const response = await fetch(
-        "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/posts",
-        { cache: "no-store", signal: controller.signal }
-      );
-
+     const response = await fetch(
+  "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/posts",
+  {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+    signal: controller.signal,
+  }
+);
       if (response.status === 429) {
         const retryAfter = response.headers.get("Retry-After");
         const segundos = Number(retryAfter);

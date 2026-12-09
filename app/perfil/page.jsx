@@ -184,7 +184,7 @@ async function consultarPublicacoes() {
       try {
         const dados = await consultarJson(
           url,
-          nome === "videos"
+          (nome === "videos" || nome === "posts")
             ? {
                 headers: {
                   Authorization: `Bearer ${token}`,
