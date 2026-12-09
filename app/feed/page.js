@@ -400,42 +400,56 @@ useEffect(() => {
   }
 
   async function publicarPost() {
-    if (!texto.trim()) {
-      alert("Digite alguma coisa");
-      return;
+  if (!texto.trim()) {
+    alert("Digite alguma coisa");
+    return;
+  }
+
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    alert("Sua sessão expirou. Faça login novamente.");
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const response = await fetch(
+      "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/sentimento-gemini",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ texto }),
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Erro na análise: ${response.status}`);
     }
 
-    setLoading(true);
+    const data = await response.json();
 
-    try {
-      const response = await fetch(
-        "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/sentimento-gemini",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ texto }),
-        }
-      );
+    const resposta =
+      data?.response?.result?.interpretacao;
 
-      const data = await response.json();
-
-      console.log("RESPOSTA COMPLETA DO XANO:", data);
-
-      const resposta =
-        data?.response?.result?.interpretacao || "Sem resposta da IA";
-
-      setRespostaIA(resposta);
-      setTextoPendente(texto);
-      setMostrarModal(true);
-    } catch (error) {
-      console.error(error);
-      alert("Erro na requisição");
+    if (typeof resposta !== "string" || !resposta.trim()) {
+      throw new Error("Resposta da IA inválida");
     }
 
+    setRespostaIA(resposta);
+    setTextoPendente(texto);
+    setMostrarModal(true);
+  } catch (error) {
+    console.error(error);
+    alert("Erro na requisição");
+  } finally {
     setLoading(false);
   }
+}
 
   async function confirmarPostagem() {
     try {
