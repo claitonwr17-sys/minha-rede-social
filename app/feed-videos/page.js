@@ -932,125 +932,171 @@ export default function FeedVideos() {
   // ATUALIZAR INTERAÇÕES SEM RECARREGAR O FEED
   // =====================================================
 
-  async function atualizarInteracao(item, alteracoes) {
-    const id = String(item.id);
+ 
+async function atualizarInteracao(item, tipo, comentario = "") {
+  const id = String(item.id);
+  const postId = Number(item.id);
 
-    if (interacoesEmAndamentoRef.current.has(id)) {
+  if (!Number.isSafeInteger(postId) || postId <= 0) {
+    return false;
+  }
+
+  if (!["curtir", "amei", "comentar"].includes(tipo)) {
+    return false;
+  }
+
+  const token = obterToken();
+
+  if (!token) {
+    alert("Sua sessão expirou. Faça login novamente.");
+    return false;
+  }
+
+  if (tipo === "comentar") {
+    comentario = comentario.trim();
+
+    if (!comentario) {
+      alert("Digite um comentário primeiro.");
       return false;
     }
 
+    if (comentario.length > 1000) {
+      alert("O comentário deve ter no máximo 1000 caracteres.");
+      return false;
+    }
+  }
+
+  if (interacoesEmAndamentoRef.current.has(id)) {
+    return false;
+  }
+
+  versaoInteracoesRef.current += 1;
+  interacoesEmAndamentoRef.current.add(id);
+
+  setAtualizandoInteracao((anterior) => ({
+    ...anterior,
+    [id]: true,
+  }));
+
+  try {
+    const dados = {
+      post_id: postId,
+      tipo: tipo,
+      ...(tipo === "comentar" ? { comentario } : {}),
+    };
+
+    const resposta = await fetch(XANO_POST_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(dados),
+    });
+
+    const resultado = await resposta.json();
+
+    if (resposta.status === 401) {
+      alert("Sua sessão expirou. Faça login novamente.");
+      return false;
+    }
+
+    if (!resposta.ok) {
+      if (
+        resultado?.message ===
+        "Voce ja registrou esta reacao."
+      ) {
+        alert("Você já registrou esta reação.");
+        return false;
+      }
+
+      throw new Error(
+        resultado?.message ||
+        `Erro ao atualizar interação: ${resposta.status}`
+      );
+    }
+
+    if (
+      Number(resultado.id) !== postId ||
+      !Number.isInteger(resultado.curtidas) ||
+      resultado.curtidas < 0 ||
+      !Number.isInteger(resultado.amei) ||
+      resultado.amei < 0 ||
+      !Array.isArray(resultado.comentarios)
+    ) {
+      throw new Error("Resposta inválida do servidor.");
+    }
+
+    if (obterToken() !== token) {
+      return false;
+    }
+
+    consultaFeedRef.current?.controller.abort();
+
+    setVideos((listaAnterior) =>
+      listaAnterior.map((video) =>
+        String(video.id) === id
+          ? {
+              ...video,
+              curtidas: resultado.curtidas,
+              amei: resultado.amei,
+              comentarios: resultado.comentarios,
+            }
+          : video
+      )
+    );
+
+    return true;
+  } catch (erro) {
+    console.error("Erro na interação:", erro);
+
+    alert("Não foi possível atualizar a interação.");
+
+    return false;
+  } finally {
     versaoInteracoesRef.current += 1;
-    interacoesEmAndamentoRef.current.add(id);
+    interacoesEmAndamentoRef.current.delete(id);
 
     setAtualizandoInteracao((anterior) => ({
       ...anterior,
-      [id]: true,
+      [id]: false,
     }));
+  }
+}
 
-    try {
-      const dados = {
-        post_id: Number(item.id),
-        url_do_video: item.url_do_video ?? "",
-        id_cloudinary: item.id_cloudinary ?? "",
-        legenda: item.legenda ?? null,
 
-        // Mantém o autor original.
-        // O Xano ainda deverá proteger esse campo.
-        usuario_id: obterIdAutor(item),
+  
+async function enviarComentario(item) {
+  const textoOriginal = novoComentario[item.id] || "";
+  const texto = textoOriginal.trim();
 
-        status: item.status ?? "publicado",
-
-        curtidas: Number(
-          alteracoes.curtidas ??
-          item.curtidas ??
-          0
-        ),
-
-        amei: Number(
-          alteracoes.amei ??
-          item.amei ??
-          0
-        ),
-
-        comentarios: Array.isArray(
-          alteracoes.comentarios
-        )
-          ? alteracoes.comentarios
-          : Array.isArray(item.comentarios)
-            ? item.comentarios
-            : [],
-      };
-
-      const resposta = await fetch(XANO_POST_URL, {
-        method: "POST",
-        headers: headersAutenticados(),
-        body: JSON.stringify(dados),
-      });
-
-      if (!resposta.ok) {
-        throw new Error(
-          `Erro ao atualizar interação: ${resposta.status}`
-        );
-      }
-
-      // Atualiza somente o vídeo selecionado.
-      // Não reorganiza o feed e não desloca a página.
-      setVideos((listaAnterior) =>
-        listaAnterior.map((video) =>
-          String(video.id) === id
-            ? {
-                ...video,
-                curtidas: dados.curtidas,
-                amei: dados.amei,
-                comentarios: dados.comentarios,
-              }
-            : video
-        )
-      );
-
-      return true;
-    } catch (erro) {
-      console.error("Erro na interação:", erro);
-      alert(
-        "Não foi possível atualizar a interação."
-      );
-      return false;
-    } finally {
-      versaoInteracoesRef.current += 1;
-      interacoesEmAndamentoRef.current.delete(id);
-
-      setAtualizandoInteracao((anterior) => ({
-        ...anterior,
-        [id]: false,
-      }));
-    }
+  if (!texto) {
+    alert("Digite um comentário primeiro.");
+    return;
   }
 
-  async function enviarComentario(item) {
-    const texto = (
-      novoComentario[item.id] || ""
-    ).trim();
-
-    if (!texto) {
-      alert("Digite um comentário primeiro.");
-      return;
-    }
-
-    const comentarios = Array.isArray(item.comentarios)
-      ? item.comentarios
-      : [];
-
-    const sucesso = await atualizarInteracao(item, {
-      comentarios: [...comentarios, texto],
-    });
-
-    if (sucesso) {
-      setNovoComentario((anterior) => ({
-        ...anterior,
-        [item.id]: "",
-      }));
-    }
+  if (texto.length > 1000) {
+    alert("O comentário deve ter no máximo 1000 caracteres.");
+    return;
   }
+
+  const sucesso = await atualizarInteracao(
+    item,
+    "comentar",
+    texto
+  );
+
+  if (sucesso) {
+    setNovoComentario((anterior) => ({
+      ...anterior,
+      [item.id]:
+        anterior[item.id] === textoOriginal
+          ? ""
+          : anterior[item.id],
+    }));
+  }
+}
+
 
   // =====================================================
   // SELECIONAR E CANCELAR VÍDEO
@@ -2331,18 +2377,7 @@ export default function FeedVideos() {
                             item.id
                           ]
                         }
-                        onClick={() =>
-                          atualizarInteracao(
-                            item,
-                            {
-                              curtidas:
-                                Number(
-                                  item.curtidas ||
-                                  0
-                                ) + 1,
-                            }
-                          )
-                        }
+                       onClick={() => atualizarInteracao(item, "curtir")}
                       >
                         👍🏿 Curtir{" "}
                         {item.curtidas || 0}
@@ -2356,17 +2391,7 @@ export default function FeedVideos() {
                             item.id
                           ]
                         }
-                        onClick={() =>
-                          atualizarInteracao(
-                            item,
-                            {
-                              amei:
-                                Number(
-                                  item.amei || 0
-                                ) + 1,
-                            }
-                          )
-                        }
+                       onClick={() => atualizarInteracao(item, "amei")}
                       >
                         🖤 Amei{" "}
                         {item.amei || 0}
