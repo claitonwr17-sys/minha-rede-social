@@ -868,10 +868,15 @@ export default function Imagens() {
     try {
       if (!automatico) setErroFeed("");
 
-      const res = await fetch(`${XANO_BASE}/get_imagens`, {
-        cache: "no-store",
-        signal: controller.signal,
-      });
+     const res = await fetch(`${XANO_BASE}/get_imagens`, {
+  method: "GET",
+  headers: {
+    Authorization: `Bearer ${token}`,
+    Accept: "application/json",
+  },
+  cache: "no-store",
+  signal: controller.signal,
+});
 
       if (controller.signal.aborted || !feedAtivoRef.current || obterToken() !== token) return;
       if (res.status === 429) {
