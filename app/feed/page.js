@@ -509,41 +509,82 @@ async function confirmarPostagem() {
 }
 
 
-  async function reagirPost(id, tipo) {
-    const postAtual = posts.find((p) => p.id === id);
+async function reagirPost(id, tipo) {
+  const postAtual = posts.find((p) => p.id === id);
 
-    if (!postAtual) return;
+  if (!postAtual) return;
 
-    const novoCurtir =
-      tipo === "curtir"
-        ? (postAtual.curtir || 0) + 1
-        : postAtual.curtir || 0;
+  if (tipo !== "curtir" && tipo !== "amei") return;
 
-    const novoAmei =
-      tipo === "amei"
-        ? (postAtual.amei || 0) + 1
-        : postAtual.amei || 0;
+  const token = localStorage.getItem("token");
 
-    try {
-      await fetch("https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/PATCH", {
+  if (!token) {
+    alert("Sua sessão expirou. Faça login novamente.");
+    return;
+  }
+
+  try {
+    const resposta = await fetch(
+      "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/PATCH",
+      {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           post_id: postAtual.id,
-          curtir: novoCurtir,
-          amei: novoAmei,
-          comentarios: postAtual.comentarios || [],
+          tipo: tipo,
         }),
-      });
+      }
+    );
 
-      buscarPosts();
-    } catch (error) {
-      console.error(error);
-      alert("Erro ao salvar reação");
+    const dados = await resposta.json();
+
+    if (resposta.status === 401) {
+      alert("Sua sessão expirou. Faça login novamente.");
+      return;
     }
+
+    if (!resposta.ok) {
+      if (dados?.message === "Voce ja registrou esta reacao.") {
+        alert("Você já registrou esta reação.");
+        return;
+      }
+
+      throw new Error(
+        dados?.message || "Erro ao salvar reação."
+      );
+    }
+
+    if (
+      dados.id !== postAtual.id ||
+      !Number.isInteger(dados[tipo]) ||
+      dados[tipo] < 0
+    ) {
+      throw new Error("Resposta inválida do servidor.");
+    }
+
+    if (localStorage.getItem("token") !== token) return;
+
+    consultaPostsRef.current?.abort();
+
+    setPosts((anteriores) =>
+      anteriores.map((post) =>
+        post.id === postAtual.id
+          ? {
+              ...post,
+              [tipo]: dados[tipo],
+            }
+          : post
+      )
+    );
+  } catch (error) {
+    console.error("Erro ao salvar reação:", error);
+    alert("Erro ao salvar reação.");
   }
+}
+
 
   return (
     <div className="conrad-home" style={styles.page}>
@@ -995,46 +1036,97 @@ async function confirmarPostagem() {
 
               <button
                 className="ch-send" style={styles.sendButton}
-                onClick={async () => {
-                  if (!texto.trim()) return;
 
-                  const comentariosAtuais =
-                    postSelecionado.comentarios || [];
+onClick={async () => {
+  const comentarioOriginal = texto;
+  const comentario = comentarioOriginal.trim();
 
-                  const novosComentarios = [
-                    ...comentariosAtuais,
-                    texto,
-                  ];
+  if (!comentario || !postSelecionado) return;
 
-                  try {
-                    await fetch(
-                      "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/PATCH",
-                      {
-                        method: "PATCH",
-                        headers: {
-                          "Content-Type": "application/json",
-                        },
-                        body: JSON.stringify({
-                          post_id: postSelecionado.id,
-                          comentarios: novosComentarios,
-                          curtir: postSelecionado.curtir || 0,
-                          amei: postSelecionado.amei || 0,
-                        }),
-                      }
-                    );
+  if (comentario.length > 1000) {
+    alert("O comentário deve ter no máximo 1000 caracteres.");
+    return;
+  }
 
-                    setTexto("");
+  const token = localStorage.getItem("token");
 
-                    buscarPosts();
+  if (!token) {
+    alert("Sua sessão expirou. Faça login novamente.");
+    return;
+  }
 
-                    setPostSelecionado({
-                      ...postSelecionado,
-                      comentarios: novosComentarios,
-                    });
-                  } catch (error) {
-                    console.error(error);
-                  }
-                }}
+  const postId = postSelecionado.id;
+
+  try {
+    const resposta = await fetch(
+      "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/PATCH",
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          post_id: postId,
+          tipo: "comentar",
+          comentario: comentario,
+        }),
+      }
+    );
+
+    const dados = await resposta.json();
+
+    if (resposta.status === 401) {
+      alert("Sua sessão expirou. Faça login novamente.");
+      return;
+    }
+
+    if (!resposta.ok) {
+      throw new Error(
+        dados?.message || "Erro ao enviar comentário."
+      );
+    }
+
+    if (
+      dados.id !== postId ||
+      !Array.isArray(dados.comentarios)
+    ) {
+      throw new Error("Resposta inválida do servidor.");
+    }
+
+    if (localStorage.getItem("token") !== token) return;
+
+    consultaPostsRef.current?.abort();
+
+    setTexto((atual) =>
+      atual === comentarioOriginal ? "" : atual
+    );
+
+    setPosts((anteriores) =>
+      anteriores.map((post) =>
+        post.id === postId
+          ? {
+              ...post,
+              comentarios: dados.comentarios,
+            }
+          : post
+      )
+    );
+
+    setPostSelecionado((anterior) =>
+      anterior && anterior.id === postId
+        ? {
+            ...anterior,
+            comentarios: dados.comentarios,
+          }
+        : anterior
+    );
+  } catch (error) {
+    console.error("Erro ao enviar comentário:", error);
+    alert("Erro ao enviar comentário.");
+  }
+}}
+
               >
                 Enviar
               </button>
