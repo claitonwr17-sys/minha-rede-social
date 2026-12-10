@@ -660,147 +660,224 @@ export default function Imagens() {
   // ATUALIZA SOMENTE A PUBLICAÇÃO CURTIDA
   // =====================================================
 
-  async function curtir(post) {
-    try {
-      const novoTotalCurtidas = (post.curtir || 0) + 1;
+ async function curtir(post) {
+  const token = obterToken();
 
-      const res = await fetch(
-        `${XANO_BASE}/Reagir_a_iamgens`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            post_id: post.id,
-            curtir: novoTotalCurtidas,
-            amei: post.amei || 0,
-            comentarios: post.comentarios || [],
-          }),
-        }
+  if (!token) {
+    alert("Sua sessão expirou. Faça login novamente.");
+    return;
+  }
+
+  try {
+    const res = await fetch(
+      `${XANO_BASE}/Reagir_a_iamgens`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          post_id: post.id,
+          tipo: "curtir",
+        }),
+      }
+    );
+
+    const data = await res.json();
+
+    if (res.status === 401) {
+      throw new Error(
+        "Sua sessão expirou. Faça login novamente."
       );
+    }
 
-      if (!res.ok) {
-        throw new Error("Erro ao curtir imagem.");
+    if (!res.ok) {
+      if (data?.message === "Voce ja registrou esta reacao.") {
+        throw new Error("Você já curtiu esta imagem.");
       }
 
-      // Atualiza a curtida sem recarregar o Feed inteiro.
-      // Mantém a ordem e a posição das imagens na tela.
-      consultaImagensRef.current?.abort();
-      setImagens((listaAnterior) =>
-        listaAnterior.map((imagem) =>
-          imagem.id === post.id
-            ? {
-                ...imagem,
-                curtir: novoTotalCurtidas,
-              }
-            : imagem
-        )
-      );
-    } catch (erro) {
-      console.error(erro);
-      alert("Não foi possível curtir a imagem.");
+      throw new Error("Não foi possível curtir a imagem.");
     }
+
+    if (!Number.isSafeInteger(data?.curtir) || data.curtir < 0) {
+      throw new Error("Resposta inválida do servidor.");
+    }
+
+    consultaImagensRef.current?.abort();
+
+    setImagens((listaAnterior) =>
+      listaAnterior.map((imagem) =>
+        imagem.id === post.id
+          ? {
+              ...imagem,
+              curtir: data.curtir,
+            }
+          : imagem
+      )
+    );
+  } catch (erro) {
+    console.error("Erro ao curtir imagem:", erro);
+    alert(erro.message || "Não foi possível curtir a imagem.");
   }
+}
 
   
   // =====================================================
   // AMEI - CORRIGIDO
   // =====================================================
 
-  async function darAmei(post) {
-    try {
-      const novoTotalAmei = (post.amei || 0) + 1;
+ async function darAmei(post) {
+  const token = obterToken();
 
-      const res = await fetch(
-        `${XANO_BASE}/Reagir_a_iamgens`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            post_id: post.id,
-            curtir: post.curtir || 0,
-            amei: novoTotalAmei,
-            comentarios: post.comentarios || [],
-          }),
-        }
+  if (!token) {
+    alert("Sua sessão expirou. Faça login novamente.");
+    return;
+  }
+
+  try {
+    const res = await fetch(
+      `${XANO_BASE}/Reagir_a_iamgens`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          post_id: post.id,
+          tipo: "amei",
+        }),
+      }
+    );
+
+    const data = await res.json();
+
+    if (res.status === 401) {
+      throw new Error(
+        "Sua sessão expirou. Faça login novamente."
       );
+    }
 
-      if (!res.ok) {
-        throw new Error("Erro ao reagir à imagem.");
+    if (!res.ok) {
+      if (data?.message === "Voce ja registrou esta reacao.") {
+        throw new Error("Você já deu Amei nesta imagem.");
       }
 
-      // Atualiza apenas a publicação selecionada.
-      // Não recarrega o Feed inteiro.
-      consultaImagensRef.current?.abort();
-      setImagens((listaAnterior) =>
-        listaAnterior.map((imagem) =>
-          imagem.id === post.id
-            ? {
-                ...imagem,
-                amei: novoTotalAmei,
-              }
-            : imagem
-        )
-      );
-    } catch (erro) {
-      console.error(erro);
-      alert("Não foi possível reagir à imagem.");
+      throw new Error("Não foi possível reagir à imagem.");
     }
+
+    if (!Number.isSafeInteger(data?.amei) || data.amei < 0) {
+      throw new Error("Resposta inválida do servidor.");
+    }
+
+    consultaImagensRef.current?.abort();
+
+    setImagens((listaAnterior) =>
+      listaAnterior.map((imagem) =>
+        imagem.id === post.id
+          ? {
+              ...imagem,
+              amei: data.amei,
+            }
+          : imagem
+      )
+    );
+  } catch (erro) {
+    console.error("Erro ao reagir à imagem:", erro);
+    alert(erro.message || "Não foi possível reagir à imagem.");
   }
+}
 
 
   // =====================================================
   // COMENTAR - MANTIDO
   // =====================================================
 
-  async function comentar(post) {
-    if (!novoComentario.trim()) return;
+  
+async function comentar(post) {
+  const comentario = novoComentario.trim();
 
-    try {
-      const comentariosAtuais = post.comentarios || [];
+  if (!comentario) return;
 
-      const res = await fetch(
-        `${XANO_BASE}/Reagir_a_iamgens`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            post_id: post.id,
-            curtir: post.curtir || 0,
-            amei: post.amei || 0,
-            comentarios: [
-              ...comentariosAtuais,
-              novoComentario.trim(),
-            ],
-          }),
-        }
-      );
-
-      if (!res.ok) {
-        throw new Error("Erro ao enviar comentário.");
-      }
-
-      setNovoComentario("");
-
-      await carregarFeed();
-
-      setPostSelecionado((anterior) => ({
-        ...anterior,
-        comentarios: [
-          ...comentariosAtuais,
-          novoComentario.trim(),
-        ],
-      }));
-    } catch (erro) {
-      console.error(erro);
-      alert("Não foi possível enviar o comentário.");
-    }
+  if (comentario.length > 1000) {
+    alert("O comentário deve ter no máximo 1000 caracteres.");
+    return;
   }
+
+  const token = obterToken();
+
+  if (!token) {
+    alert("Sua sessão expirou. Faça login novamente.");
+    return;
+  }
+
+  try {
+    const res = await fetch(
+      `${XANO_BASE}/Reagir_a_iamgens`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          post_id: post.id,
+          tipo: "comentar",
+          comentario: comentario,
+        }),
+      }
+    );
+
+    if (res.status === 401) {
+      throw new Error(
+        "Sua sessão expirou. Faça login novamente."
+      );
+    }
+
+    if (!res.ok) {
+      throw new Error("Erro ao enviar comentário.");
+    }
+
+    const data = await res.json();
+
+    if (!Array.isArray(data?.comentarios)) {
+      throw new Error("Resposta inválida do servidor.");
+    }
+
+    consultaImagensRef.current?.abort();
+
+    setNovoComentario((anterior) =>
+      anterior.trim() === comentario ? "" : anterior
+    );
+
+    setImagens((listaAnterior) =>
+      listaAnterior.map((imagem) =>
+        imagem.id === post.id
+          ? {
+              ...imagem,
+              comentarios: data.comentarios,
+            }
+          : imagem
+      )
+    );
+
+    setPostSelecionado((anterior) =>
+      anterior?.id === post.id
+        ? {
+            ...anterior,
+            comentarios: data.comentarios,
+          }
+        : anterior
+    );
+  } catch (erro) {
+    console.error("Erro ao comentar:", erro);
+    alert(
+      erro.message || "Não foi possível enviar o comentário."
+    );
+  }
+}
+
 
   // =====================================================
   // VOLTAR PARA HOME
