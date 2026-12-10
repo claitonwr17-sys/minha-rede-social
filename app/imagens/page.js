@@ -485,6 +485,7 @@ export default function Imagens() {
   const [enviandoImagem, setEnviandoImagem] = useState(false);
   const [publicandoImagem, setPublicandoImagem] = useState(false);
   const [respostaConradAI, setRespostaConradAI] = useState("");
+  const [analiseId, setAnaliseId] = useState(null);
   const [analisandoImagem, setAnalisandoImagem] = useState(false);
   const [perfilAtual, setPerfilAtual] = useState(null);
   const [carregandoPerfil, setCarregandoPerfil] = useState(true);
@@ -917,232 +918,195 @@ export default function Imagens() {
   // =====================================================
 
   async function escolherImagem(e) {
-    const file = e.target.files?.[0];
+  const file = e.target.files?.[0];
 
-    if (!file) return;
+  if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      alert("Selecione um arquivo de imagem.");
-      e.target.value = "";
-      return;
-    }
-
-    try {
-      setEnviandoImagem(true);
-      setRespostaConradAI("");
-      setImagemSelecionada(null);
-
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) {
-        throw new Error(
-          `Erro no upload. Código: ${res.status}`
-        );
-      }
-
-      const data = await res.json();
-
-      if (data.url) {
-        setImagemSelecionada(data.url);
-        setAnalisandoImagem(true);
-
-        try {
-          const resultadoIA = await analisarComVision(data.url);
-
-          const textoIA =
-            resultadoIA?.gemini?.candidates?.[0]
-              ?.content?.parts?.[0]?.text;
-
-          if (textoIA) {
-            setRespostaConradAI(textoIA);
-          } else {
-            setRespostaConradAI(
-             "O Conrad IA não conseguiu gerar uma análise."
-            );
-          }
-        } finally {
-          setAnalisandoImagem(false);
-        }
-      } else {
-        alert("Não foi possível enviar a imagem.");
-      }
-    } catch (error) {
-      console.error(error);
-      alert(
-        error.message || "Erro ao enviar a imagem."
-      );
-    } finally {
-      setEnviandoImagem(false);
-      e.target.value = "";
-    }
+  if (!file.type.startsWith("image/")) {
+    alert("Selecione um arquivo de imagem.");
+    e.target.value = "";
+    return;
   }
 
+  try {
+    setEnviandoImagem(true);
+    setRespostaConradAI("");
+    setImagemSelecionada(null);
+    setAnaliseId(null);
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const res = await fetch("/api/upload", {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!res.ok) {
+      throw new Error(
+        `Erro no upload. Código: ${res.status}`
+      );
+    }
+
+    const data = await res.json();
+
+    if (data.url) {
+      setImagemSelecionada(data.url);
+      setAnalisandoImagem(true);
+
+      try {
+        const resultadoIA = await analisarComVision(data.url);
+
+        setAnaliseId(resultadoIA.analise_id);
+        setRespostaConradAI(resultadoIA.interpretacao);
+      } finally {
+        setAnalisandoImagem(false);
+      }
+    } else {
+      throw new Error("Não foi possível enviar a imagem.");
+    }
+  } catch (error) {
+    setAnaliseId(null);
+    setImagemSelecionada(null);
+    setRespostaConradAI("");
+
+    console.error(error);
+
+    alert(
+      error.message || "Erro ao enviar a imagem."
+    );
+  } finally {
+    setEnviandoImagem(false);
+    e.target.value = "";
+  }
+}
   // =====================================================
   // GOOGLE VISION / CONRAD IA
   // =====================================================
 
   async function analisarComVision(imageUrl) {
-    try {
-      const res = await fetch(
-        "https://apis-sentiment-gemini-vision.claitonwr17.workers.dev/",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            imageUrl: imageUrl,
-          }),
-        }
-      );
+  const token = obterToken();
 
-      const data = await res.json();
-
-      console.log("===== RESULTADO DO WORKER =====");
-      console.log(data);
-
-      if (!res.ok) {
-        throw new Error(
-          data.detalhes || "Erro ao chamar o Worker."
-        );
-      }
-
-      return data;
-    } catch (error) {
-      console.error(
-        "Erro na Google Vision:",
-        error
-      );
-
-      alert(
-        "Erro ao analisar a imagem com a Vision."
-      );
-
-      return null;
-    }
+  if (!token) {
+    throw new Error("Sua sessão expirou. Faça login novamente.");
   }
+
+  const res = await fetch(`${XANO_BASE}/analisar_imagem`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      URL_da_imagem: imageUrl,
+    }),
+  });
+
+  if (res.status === 401) {
+    throw new Error("Sua sessão expirou. Faça login novamente.");
+  }
+
+  if (!res.ok) {
+    throw new Error("Não foi possível analisar a imagem.");
+  }
+
+  const data = await res.json();
+
+  if (
+    !Number.isSafeInteger(data?.analise_id) ||
+    data.analise_id <= 0 ||
+    typeof data.interpretacao !== "string" ||
+    !data.interpretacao.trim()
+  ) {
+    throw new Error("O Conrad IA retornou uma análise inválida.");
+  }
+
+  return data;
+}
 
   // =====================================================
   // PUBLICAR IMAGEM COM USUÁRIO AUTENTICADO
   // =====================================================
-
-  async function publicarImagem() {
-    if (!imagemSelecionada) {
-      alert("Escolha uma imagem primeiro.");
-      return;
-    }
-
-    if (!perfilAtual?.users_id) {
-      alert(
-        "Não foi possível identificar sua conta. Atualize a página e tente novamente."
-      );
-      return;
-    }
-
-    const token = obterToken();
-
-    if (!token) {
-      alert(
-        "Sua sessão expirou. Entre novamente."
-      );
-      router.push("/");
-      return;
-    }
-
-    try {
-      setPublicandoImagem(true);
-
-      const resultadoVision =
-        await analisarComVision(imagemSelecionada);
-
-      if (!resultadoVision) {
-        return;
-      }
-
-      console.log(
-        "===== CHAMANDO SALVAR_IMAGEM ====="
-      );
-
-      console.log(
-        "Imagem enviada:",
-        imagemSelecionada
-      );
-
-      const res = await fetch(
-        `${XANO_BASE}/salvar_imagem`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            URL_da_imagem: imagemSelecionada,
-          }),
-        }
-      );
-
-      const respostaTexto = await res.text();
-
-      console.log(
-        "STATUS XANO:",
-        res.status
-      );
-
-      console.log(
-        "RESPOSTA XANO:",
-        respostaTexto
-      );
-
-      if (res.status === 401) {
-        throw new Error(
-          "Sua sessão expirou. Faça login novamente."
-        );
-      }
-
-      if (!res.ok) {
-        throw new Error(
-          `Xano respondeu ${res.status}: ${respostaTexto}`
-        );
-      }
-
-      setImagemSelecionada(null);
-      setRespostaConradAI("");
-
-      await carregarFeed();
-
-      alert(
-        "Imagem publicada com sucesso!"
-      );
-    } catch (error) {
-      console.error(
-        "ERRO COMPLETO AO PUBLICAR:",
-        error
-      );
-
-      alert(
-        "Erro ao publicar a imagem.\n\n" +
-        error.message
-      );
-    } finally {
-      setPublicandoImagem(false);
-    }
+async function publicarImagem() {
+  if (!imagemSelecionada) {
+    alert("Escolha uma imagem primeiro.");
+    return;
   }
+
+  if (!Number.isSafeInteger(analiseId) || analiseId <= 0) {
+    alert("Análise inválida. Escolha a imagem novamente.");
+    return;
+  }
+
+  const token = obterToken();
+
+  if (!token) {
+    alert("Sua sessão expirou. Entre novamente.");
+    router.push("/");
+    return;
+  }
+
+  try {
+    setPublicandoImagem(true);
+
+    const res = await fetch(
+      `${XANO_BASE}/salvar_imagem`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          analise_id: analiseId,
+        }),
+      }
+    );
+
+    const respostaTexto = await res.text();
+
+    if (res.status === 401) {
+      throw new Error(
+        "Sua sessão expirou. Faça login novamente."
+      );
+    }
+
+    if (!res.ok) {
+      throw new Error(
+        `Xano respondeu ${res.status}: ${respostaTexto}`
+      );
+    }
+
+    setImagemSelecionada(null);
+    setRespostaConradAI("");
+    setAnaliseId(null);
+
+    await carregarFeed();
+
+    alert("Imagem publicada com sucesso!");
+  } catch (error) {
+    console.error(
+      "ERRO COMPLETO AO PUBLICAR:",
+      error
+    );
+
+    alert(
+      "Erro ao publicar a imagem.\n\n" +
+      error.message
+    );
+  } finally {
+    setPublicandoImagem(false);
+  }
+}
 
   // =====================================================
   // CANCELAR IMAGEM
   // =====================================================
-
-  function cancelarImagem() {
-    setImagemSelecionada(null);
-    setRespostaConradAI("");
-  }
+function cancelarImagem() {
+  setImagemSelecionada(null);
+  setRespostaConradAI("");
+  setAnaliseId(null);
+}
 
   // =====================================================
   // INTERFACE
@@ -1478,12 +1442,16 @@ export default function Imagens() {
               {/* BOTÕES */}
               <div className="ci-publish" style={styles.publishArea}>
                 <button
-                  style={styles.cancelButton}
-                  onClick={cancelarImagem}
-                  disabled={publicandoImagem}
-                >
-                  Cancelar
-                </button>
+  style={styles.cancelButton}
+  onClick={cancelarImagem}
+  disabled={
+    publicandoImagem ||
+    enviandoImagem ||
+    analisandoImagem
+  }
+>
+  Cancelar
+</button>
 
                 <button
                   style={styles.postButton}
