@@ -1459,7 +1459,7 @@ const resposta = await fetch(
     method: "POST",
     headers: headersAutenticados(),
     body: JSON.stringify({
-      videoUri,
+      videoUri: resultado.secure_url,
       operationName: "",
     }),
   }
@@ -1640,9 +1640,7 @@ const resposta = await fetch(
         XANO_INICIAR_ANALISE_URL,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
+         headers: headersAutenticados(),
           body: JSON.stringify({
             videoUri,
             operationName: "",
