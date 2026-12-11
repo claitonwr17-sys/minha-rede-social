@@ -1458,9 +1458,7 @@ async function enviarComentario(item) {
         XANO_INICIAR_ANALISE_URL,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: headersAutenticados(),
           body: JSON.stringify({
             videoUri: resultado.secure_url,
             operationName: "",
@@ -1524,13 +1522,14 @@ async function enviarComentario(item) {
       consultaPreviaRef.current = true;
 
       try {
-        const resposta = await fetch(
-          `${XANO_CONSULTAR_ANALISE_URL}?operation_name=${encodeURIComponent(operationName)}`,
-          {
-            method: "GET",
-            cache: "no-store",
-          }
-        );
+      const resposta = await fetch(
+  `${XANO_CONSULTAR_ANALISE_URL}?operation_name=${encodeURIComponent(operationName)}`,
+  {
+    method: "GET",
+    headers: headersAutenticados(),
+    cache: "no-store",
+  }
+);
 
         const texto = await resposta.text();
         const dados = texto
