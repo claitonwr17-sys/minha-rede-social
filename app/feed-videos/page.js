@@ -1453,18 +1453,17 @@ async function enviarComentario(item) {
 
       const resultado =
         await garantirUploadCloudinary();
-
-      const resposta = await fetch(
-        XANO_INICIAR_ANALISE_URL,
-        {
-          method: "POST",
-          headers: headersAutenticados(),
-          body: JSON.stringify({
-            videoUri: resultado.secure_url,
-            operationName: "",
-          }),
-        }
-      );
+const resposta = await fetch(
+  XANO_INICIAR_ANALISE_URL,
+  {
+    method: "POST",
+    headers: headersAutenticados(),
+    body: JSON.stringify({
+      videoUri,
+      operationName: "",
+    }),
+  }
+);
 
       const texto = await resposta.text();
 
@@ -1721,12 +1720,13 @@ async function enviarComentario(item) {
 
       try {
         const resposta = await fetch(
-          `${XANO_CONSULTAR_ANALISE_URL}?operation_name=${encodeURIComponent(nomeOperacao)}`,
-          {
-            method: "GET",
-            cache: "no-store",
-          }
-        );
+  `${XANO_CONSULTAR_ANALISE_URL}?operation_name=${encodeURIComponent(nomeOperacao)}`,
+  {
+    method: "GET",
+    headers: headersAutenticados(),
+    cache: "no-store",
+  }
+);
 
         const texto = await resposta.text();
 
