@@ -1194,10 +1194,12 @@ async function enviarComentario(item) {
 
     const promessa = (async () => {
       const respostaAssinatura = await fetch(
-        "/api/upload-video-signature",
-        { method: "POST" }
-      );
-
+  "/api/upload-video-signature",
+  {
+    method: "POST",
+    headers: headersAutenticados(),
+  }
+);
       const dadosAssinatura =
         await respostaAssinatura.json();
 
@@ -1226,10 +1228,25 @@ async function enviarComentario(item) {
         "signature",
         dadosAssinatura.signature
       );
-      formulario.append(
-        "folder",
-        dadosAssinatura.folder
-      );
+     formulario.append(
+  "folder",
+  dadosAssinatura.folder
+);
+
+formulario.append(
+  "public_id",
+  dadosAssinatura.public_id
+);
+
+formulario.append(
+  "overwrite",
+  dadosAssinatura.overwrite
+);
+
+formulario.append(
+  "context",
+  dadosAssinatura.context
+);
 
       const respostaUpload = await fetch(
         `https://api.cloudinary.com/v1_1/${dadosAssinatura.cloudName}/video/upload`,

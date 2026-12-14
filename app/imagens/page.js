@@ -1014,11 +1014,19 @@ async function comentar(post) {
     const formData = new FormData();
     formData.append("file", file);
 
-    const res = await fetch("/api/upload", {
-      method: "POST",
-      body: formData,
-    });
+   const token = localStorage.getItem("token");
 
+if (!token) {
+  throw new Error("Voce precisa estar conectado.");
+}
+
+const res = await fetch("/api/upload", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${token}`,
+  },
+  body: formData,
+});
     if (!res.ok) {
       throw new Error(
         `Erro no upload. Código: ${res.status}`

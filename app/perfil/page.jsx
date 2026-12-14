@@ -2182,14 +2182,22 @@ async function buscarTotalAmigos(usuarioId, signal, silencioso = false) {
     const formData = new FormData();
     formData.append("file", arquivo);
 
-    const respostaUpload = await fetch(
-      "/api/upload",
-      {
-        method: "POST",
-        body: formData,
-      }
-    );
+   const token = localStorage.getItem("token");
 
+if (!token) {
+  throw new Error("Voce precisa estar conectado.");
+}
+
+const respostaUpload = await fetch(
+  "/api/upload",
+  {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  }
+);
     if (!respostaUpload.ok) {
       throw new Error(
         `Falha no envio da imagem. Código: ${respostaUpload.status}`
