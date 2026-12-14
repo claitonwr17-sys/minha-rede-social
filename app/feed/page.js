@@ -927,12 +927,13 @@ async function reagirPost(id, tipo) {
       <div className="ch-feed" style={styles.feed}>
         {/* CARD PUBLICAÇÃO */}
         <div className="ch-card" style={styles.card}>
-          <textarea
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            placeholder="No que você está pensando?"
-            className="ch-textarea" style={styles.textarea}
-          />
+         <textarea
+  value={texto}
+  onChange={(e) => setTexto(e.target.value)}
+  maxLength={5000}
+  placeholder="No que você está pensando?"
+  className="ch-textarea" style={styles.textarea}
+/>
 
           <button onClick={publicarPost} className="ch-publish" style={styles.postButton}>
             {loading ? "Analisando..." : "Publicar"}
