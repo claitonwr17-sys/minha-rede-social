@@ -13,8 +13,8 @@ const XANO_GET_URL = `${XANO_BASE}/listar-publicacoes-videos`;
 const XANO_INICIAR_ANALISE_URL = `${XANO_BASE}/iniciar_analise_video`;
 const XANO_CONSULTAR_ANALISE_URL = `${XANO_BASE}/consultar_analise_video`;
 
-const WORKER_STORAGE =
-  "https://sentiment-gemini-vision-video.claitonwr17.workers.dev/";
+const XANO_SALVAR_VIDEO_GCS_URL =
+  `${XANO_BASE}/salvar_video_gcs`;
 
 // =====================================================
 // AUTENTICAÇÃO E PERFIS
@@ -1368,20 +1368,16 @@ async function enviarComentario(item) {
 
       // Preserva a gravação independente no GCS.
       try {
-        const respostaStorage = await fetch(
-          WORKER_STORAGE,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              acao: "salvar_video",
-              videoUri:
-                dadosCloudinary.secure_url,
-            }),
-          }
-        );
+       const respostaStorage = await fetch(
+  XANO_SALVAR_VIDEO_GCS_URL,
+  {
+    method: "POST",
+    headers: headersAutenticados(),
+    body: JSON.stringify({
+      post_id: dadosXano.id,
+    }),
+  }
+);
 
         const dadosStorage =
           await respostaStorage.json();
