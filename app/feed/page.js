@@ -431,6 +431,16 @@ async function publicarPost() {
     );
 
     if (!response.ok) {
+      const erro = await response.json().catch(() => null);
+
+      if (
+        response.status === 400 &&
+        erro?.message === "Voce atingiu o limite de 10 analises de textos em 24 horas. Tente novamente mais tarde."
+      ) {
+        alert("Você atingiu o limite de 10 análises de textos nas últimas 24 horas. Tente novamente mais tarde.");
+        return;
+      }
+
       throw new Error(`Erro na análise: ${response.status}`);
     }
 
@@ -935,7 +945,7 @@ async function reagirPost(id, tipo) {
   className="ch-textarea" style={styles.textarea}
 />
 
-          <button onClick={publicarPost} className="ch-publish" style={styles.postButton}>
+          <button onClick={publicarPost} disabled={loading} className="ch-publish" style={styles.postButton}>
             {loading ? "Analisando..." : "Publicar"}
           </button>
         </div>

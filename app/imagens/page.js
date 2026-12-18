@@ -1092,6 +1092,15 @@ const res = await fetch("/api/upload", {
   }
 
   if (!res.ok) {
+    const erro = await res.json().catch(() => null);
+
+    if (
+      res.status === 400 &&
+      erro?.message === "Voce atingiu o limite de 5 analises de imagens em 24 horas. Tente novamente mais tarde."
+    ) {
+      throw new Error("Você atingiu o limite de 5 análises de imagens nas últimas 24 horas. Tente novamente mais tarde.");
+    }
+
     throw new Error("Não foi possível analisar a imagem.");
   }
 

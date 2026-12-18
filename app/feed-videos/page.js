@@ -138,6 +138,24 @@ function Avatar({ foto }) {
 // RESULTADOS DA INTELIGÊNCIA ARTIFICIAL
 // =====================================================
 
+const MENSAGEM_LIMITE_VIDEO =
+  "Você atingiu o limite de 3 análises de vídeos nas últimas 24 horas. Tente novamente mais tarde.";
+
+function mensagemErroInicioAnalise(status, dados) {
+  if (
+    status === 400 &&
+    dados?.message === "Voce atingiu o limite de 3 analises de video em 24 horas. Tente novamente mais tarde."
+  ) {
+    return MENSAGEM_LIMITE_VIDEO;
+  }
+
+  if (status === 401) {
+    return "Sua sessão expirou. Faça login novamente.";
+  }
+
+  return "Não foi possível iniciar a análise do vídeo. Tente novamente mais tarde.";
+}
+
 function extrairResultadoAnalise(dados) {
   return (
     dados?.api1?.response?.result ||
@@ -1490,7 +1508,7 @@ const resposta = await fetch(
 
       if (!resposta.ok) {
         throw new Error(
-          "O Xano não conseguiu iniciar a análise."
+          mensagemErroInicioAnalise(resposta.status, dados)
         );
       }
 
@@ -1673,7 +1691,7 @@ const resposta = await fetch(
 
       if (!resposta.ok) {
         throw new Error(
-          "O Xano não conseguiu iniciar a análise."
+          mensagemErroInicioAnalise(resposta.status, dados)
         );
       }
 
@@ -2249,8 +2267,9 @@ const resposta = await fetch(
                   role="alert"
                 >
                   <strong>
-                    Não foi possível concluir
-                    a análise.
+                    {erroAnalise === MENSAGEM_LIMITE_VIDEO
+                      ? "Limite de análises atingido"
+                      : "Não foi possível concluir a análise."}
                   </strong>
                   <p>{erroAnalise}</p>
                 </div>
@@ -2470,8 +2489,9 @@ const resposta = await fetch(
                         role="alert"
                       >
                         <strong>
-                          Não foi possível concluir
-                          a análise.
+                          {analise.erro === MENSAGEM_LIMITE_VIDEO
+                            ? "Limite de análises atingido"
+                            : "Não foi possível concluir a análise."}
                         </strong>
                         <p>{analise.erro}</p>
                       </div>
