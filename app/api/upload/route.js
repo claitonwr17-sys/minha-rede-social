@@ -26,9 +26,7 @@ cloudinary.config({
 
 export async function POST(req) {
   try {
-    // ==============================================
     // AUTENTICACAO DO USUARIO
-    // ==============================================
 
     const authorization =
       req.headers.get("authorization") || "";
@@ -84,9 +82,7 @@ export async function POST(req) {
       );
     }
 
-    // ==============================================
     // VALIDACAO DO ARQUIVO
-    // ==============================================
 
     let data;
 
@@ -126,12 +122,68 @@ export async function POST(req) {
       );
     }
 
+    // CONTROLE DE CONSUMO: RESERVA ANTES DO UPLOAD
+
+    const respostaReserva = await fetch(
+      `${XANO_BASE}/reservar_upload`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: authorization,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ tipo: "upload_imagem" }),
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(10000),
+      }
+    );
+
+    if (
+      respostaReserva.status === 401 ||
+      respostaReserva.status === 403
+    ) {
+      return Response.json(
+        { error: "Acesso nao autorizado." },
+        { status: 401 }
+      );
+    }
+
+    if (!respostaReserva.ok) {
+      return Response.json(
+        { error: "Não foi possível verificar o limite de uploads." },
+        { status: 503 }
+      );
+    }
+
+    const reserva = await respostaReserva.json();
+
+    if (
+      reserva?.usuario_id !== usuarioId ||
+      reserva?.tipo !== "upload_imagem" ||
+      typeof reserva?.autorizado !== "boolean"
+    ) {
+      return Response.json(
+        { error: "Não foi possível verificar o limite de uploads." },
+        { status: 503 }
+      );
+    }
+
+    if (reserva.autorizado === false) {
+      return Response.json(
+        {
+          code: "LIMITE_UPLOAD_IMAGEM",
+          error: "Você atingiu o limite de 10 uploads de imagens nas últimas 24 horas. Tente novamente mais tarde.",
+        },
+        { status: 429 }
+      );
+    }
+
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // ==============================================
     // UPLOAD SEGURO PARA O CLOUDINARY
-    // ==============================================
 
     const resultado = await new Promise(
       (resolve, reject) => {

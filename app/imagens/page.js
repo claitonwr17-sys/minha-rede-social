@@ -1028,6 +1028,17 @@ const res = await fetch("/api/upload", {
   body: formData,
 });
     if (!res.ok) {
+      const erroUpload = await res.json().catch(() => null);
+
+      if (
+        res.status === 429 &&
+        erroUpload?.code === "LIMITE_UPLOAD_IMAGEM"
+      ) {
+        throw new Error(
+          "Você atingiu o limite de 10 uploads de imagens nas últimas 24 horas. Tente novamente mais tarde."
+        );
+      }
+
       throw new Error(
         `Erro no upload. Código: ${res.status}`
       );

@@ -14,9 +14,7 @@ cloudinary.config({
 
 export async function POST(req) {
   try {
-    // ==============================================
     // AUTENTICACAO DO USUARIO
-    // ==============================================
 
     const authorization =
       req.headers.get("authorization") || "";
@@ -72,9 +70,65 @@ export async function POST(req) {
       );
     }
 
-    // ==============================================
+    // CONTROLE DE CONSUMO: RESERVA ANTES DO UPLOAD
+
+    const respostaReserva = await fetch(
+      `${XANO_BASE}/reservar_upload`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: authorization,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ tipo: "upload_video" }),
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(10000),
+      }
+    );
+
+    if (
+      respostaReserva.status === 401 ||
+      respostaReserva.status === 403
+    ) {
+      return Response.json(
+        { error: "Acesso nao autorizado." },
+        { status: 401 }
+      );
+    }
+
+    if (!respostaReserva.ok) {
+      return Response.json(
+        { error: "Não foi possível verificar o limite de uploads." },
+        { status: 503 }
+      );
+    }
+
+    const reserva = await respostaReserva.json();
+
+    if (
+      reserva?.usuario_id !== usuarioId ||
+      reserva?.tipo !== "upload_video" ||
+      typeof reserva?.autorizado !== "boolean"
+    ) {
+      return Response.json(
+        { error: "Não foi possível verificar o limite de uploads." },
+        { status: 503 }
+      );
+    }
+
+    if (reserva.autorizado === false) {
+      return Response.json(
+        {
+          code: "LIMITE_UPLOAD_VIDEO",
+          error: "Você atingiu o limite de 5 uploads de vídeos nas últimas 24 horas. Tente novamente mais tarde.",
+        },
+        { status: 429 }
+      );
+    }
+
     // GERACAO DA ASSINATURA SEGURA
-    // ==============================================
 
     const timestamp = Math.round(Date.now() / 1000);
     const folder = "conrad";
