@@ -174,7 +174,7 @@ export async function POST(req) {
       return Response.json(
         {
           code: "LIMITE_UPLOAD_IMAGEM",
-          error: "Você atingiu o limite de 10 uploads de imagens nas últimas 24 horas. Tente novamente mais tarde.",
+          error: "Você atingiu o limite de 5 uploads de imagens nas últimas 24 horas. Tente novamente mais tarde.",
         },
         { status: 429 }
       );
