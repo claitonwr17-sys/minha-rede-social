@@ -1446,7 +1446,7 @@ formulario.append(
       }
 
       alert(
-        "Vídeo publicado e salvo no Xano com sucesso!"
+        "Seu vídeo foi publicado com sucesso no Conrad IA!"
       );
     } catch (erro) {
       console.error("Erro ao publicar vídeo:", erro);
