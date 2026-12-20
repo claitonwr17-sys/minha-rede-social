@@ -1188,7 +1188,7 @@ async function publicarImagem() {
 
     await carregarFeed();
 
-    alert("Imagem publicada com sucesso!");
+    alert("Sua imagem foi publicada com sucesso no Conrad IA!");
   } catch (error) {
     console.error(
       "ERRO COMPLETO AO PUBLICAR:",
