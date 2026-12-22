@@ -177,6 +177,63 @@ function extrairNomeOperacao(dados) {
   );
 }
 
+// A prévia é opcional e nunca equivale a uma análise concluída.
+function extrairInterpretacaoPreliminar(resultado) {
+  const texto = resultado?.interpretacaoPreliminar;
+  if (
+    resultado?.status !== "processando" ||
+    typeof texto !== "string" ||
+    !texto.trim() ||
+    texto.length > 4000
+  ) {
+    return "";
+  }
+  return texto.trim();
+}
+
+function PainelAnaliseEmAndamento({
+  previa = "",
+  publicado = false,
+  iniciando = false,
+}) {
+  return (
+    <div
+      className="cv-analysis"
+      style={
+        publicado
+          ? styles.painelAnalisePublicada
+          : styles.painelAnalise
+      }
+      role="status"
+      aria-live="polite"
+    >
+      <h3 style={styles.tituloAnalise}>
+        {previa
+          ? "Interpretação preliminar do Conrad IA"
+          : publicado
+            ? "✨ Análise com IA"
+            : "Análise do vídeo"}
+      </h3>
+
+      {previa ? (
+        <>
+          <p style={styles.textoAnalise}>{previa}</p>
+          <p style={{ ...styles.mensagem, marginTop: 14 }}>
+            Análise complementar em andamento. O resultado definitivo
+            substituirá esta interpretação automaticamente.
+          </p>
+        </>
+      ) : (
+        <p style={styles.mensagem}>
+          {iniciando
+            ? "Iniciando a análise do vídeo..."
+            : "A inteligência artificial está analisando este vídeo. Aguarde o resultado..."}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function ResultadoAnaliseVideo({
   resultado,
   publicado = false,
@@ -711,6 +768,8 @@ export default function FeedVideos() {
     useState(false);
   const [resultadoAnalise, setResultadoAnalise] =
     useState(null);
+  const [previaAnalise, setPreviaAnalise] =
+    useState("");
   const [erroAnalise, setErroAnalise] = useState("");
   const [operationName, setOperationName] = useState("");
 
@@ -1150,6 +1209,7 @@ async function enviarComentario(item) {
 
     setAnaliseConcluida(false);
     setResultadoAnalise(null);
+    setPreviaAnalise("");
     setErroAnalise("");
     setOperationName("");
     setAnalisandoVideo(false);
@@ -1180,6 +1240,7 @@ async function enviarComentario(item) {
     setVideoSelecionado(null);
     setAnaliseConcluida(false);
     setResultadoAnalise(null);
+    setPreviaAnalise("");
     setErroAnalise("");
     setOperationName("");
     setAnalisandoVideo(false);
@@ -1480,7 +1541,9 @@ formulario.append(
       setErroAnalise("");
       setAnaliseConcluida(false);
       setResultadoAnalise(null);
+      setPreviaAnalise("");
       setOperationName("");
+      setAnalisandoVideo(true);
 
       const resultado =
         await garantirUploadCloudinary();
@@ -1524,9 +1587,15 @@ const resposta = await fetch(
       setOperationName(nomeOperacao);
       setAnalisandoVideo(true);
 
-      alert("Análise iniciada com sucesso!");
+      // O painel de andamento substitui o alerta, que bloqueava a página.
+      const previaRecebida = extrairInterpretacaoPreliminar(
+        extrairResultadoAnalise(dados)
+      );
+      if (previaRecebida) setPreviaAnalise(previaRecebida);
     } catch (erro) {
       console.error("Erro ao iniciar análise:", erro);
+      setAnalisandoVideo(false);
+      setPreviaAnalise("");
       setErroAnalise(
         erro.message || "Erro ao iniciar análise."
       );
@@ -1571,6 +1640,7 @@ const resposta = await fetch(
 
         if (resultado?.status === "concluido") {
           setResultadoAnalise(resultado);
+          setPreviaAnalise("");
           setAnaliseConcluida(true);
           setAnalisandoVideo(false);
           setErroAnalise("");
@@ -1584,12 +1654,19 @@ const resposta = await fetch(
             "A análise não foi concluída."
           );
 
+          setPreviaAnalise("");
           setAnalisandoVideo(false);
           setAnaliseConcluida(false);
         } else if (!resposta.ok) {
           throw new Error(
             "Erro ao consultar a análise."
           );
+        } else if (resultado?.status === "processando") {
+          const previaRecebida =
+            extrairInterpretacaoPreliminar(resultado);
+          // O Xano pode retornar um estado temporário sem prévia
+          // entre consultas. Nesse caso, mantenha o texto já exibido.
+          if (previaRecebida) setPreviaAnalise(previaRecebida);
         }
       } catch (erro) {
         console.error(
@@ -1601,6 +1678,7 @@ const resposta = await fetch(
           erro.message ||
           "Erro ao consultar análise."
         );
+        setPreviaAnalise("");
         setAnalisandoVideo(false);
       } finally {
         consultaPreviaRef.current = false;
@@ -1662,6 +1740,7 @@ const resposta = await fetch(
         status: "iniciando",
         operationName: "",
         resultado: null,
+        previa: "",
         erro: "",
       },
     }));
@@ -1710,6 +1789,9 @@ const resposta = await fetch(
           status: "processando",
           operationName: nomeOperacao,
           resultado: null,
+          previa: extrairInterpretacaoPreliminar(
+            extrairResultadoAnalise(dados)
+          ),
           erro: "",
         },
       }));
@@ -1795,10 +1877,30 @@ const resposta = await fetch(
                 status: "concluido",
                 operationName: nomeOperacao,
                 resultado,
+                previa: "",
                 erro: "",
               },
             };
           });
+        } else if (resultado?.status === "processando") {
+          const previaRecebida =
+            extrairInterpretacaoPreliminar(resultado);
+          if (previaRecebida) {
+            setAnalisesPublicadas((anterior) => {
+              const atual = anterior[id];
+              if (
+                atual?.operationName !== nomeOperacao ||
+                atual?.status !== "processando" ||
+                atual?.previa === previaRecebida
+              ) {
+                return anterior;
+              }
+              return {
+                ...anterior,
+                [id]: { ...atual, previa: previaRecebida },
+              };
+            });
+          }
         } else if (
           resultado?.status === "parcial" ||
           resultado?.status === "erro"
@@ -2246,19 +2348,10 @@ const resposta = await fetch(
               </div>
 
               {analisandoVideo && (
-                <div
-                  className="cv-analysis" style={styles.painelAnalise}
-                  role="status"
-                >
-                  <h3 style={styles.tituloAnalise}>
-                    Análise do vídeo
-                  </h3>
-
-                  <p style={styles.mensagem}>
-                    Análise em andamento.
-                    Aguarde o resultado...
-                  </p>
-                </div>
+                <PainelAnaliseEmAndamento
+                  previa={previaAnalise}
+                  iniciando={!operationName}
+                />
               )}
 
               {erroAnalise && (
@@ -2463,23 +2556,11 @@ const resposta = await fetch(
 
                     {/* ANÁLISE EM ANDAMENTO */}
                     {analisandoPublicacao && (
-                      <div
-                        className="cv-analysis" style={styles.painelAnalisePublicada}
-                        role="status"
-                      >
-                        <h3
-                          style={styles.tituloAnalise}
-                        >
-                          ✨ Análise com IA
-                        </h3>
-
-                        <p style={styles.mensagem}>
-                          {analise.status ===
-                          "iniciando"
-                            ? "Iniciando uma nova análise deste vídeo..."
-                            : "A inteligência artificial está analisando este vídeo. Aguarde o resultado..."}
-                        </p>
-                      </div>
+                      <PainelAnaliseEmAndamento
+                        previa={analise?.previa || ""}
+                        publicado={true}
+                        iniciando={analise?.status === "iniciando"}
+                      />
                     )}
 
                     {/* ERRO DA ANÁLISE */}
