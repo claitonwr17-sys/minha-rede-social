@@ -729,6 +729,7 @@ export default function FeedVideos() {
   const [arquivoVideo, setArquivoVideo] = useState(null);
 
   const [publicando, setPublicando] = useState(false);
+  const [verificandoPublicacao, setVerificandoPublicacao] = useState(false);
   const [enviandoVideo, setEnviandoVideo] =
     useState(false);
   const [analisandoVideo, setAnalisandoVideo] =
@@ -757,6 +758,11 @@ export default function FeedVideos() {
     useState({});
 
   const uploadEmAndamentoRef = useRef(null);
+  const publicacaoEmAndamentoRef = useRef(null);
+
+  useEffect(() => {
+    return () => publicacaoEmAndamentoRef.current?.abort();
+  }, []);
   const arquivoAtualRef = useRef(null);
   const dadosUploadRef = useRef(null);
   const versaoVideoRef = useRef(0);
@@ -1151,6 +1157,11 @@ async function enviarComentario(item) {
     const arquivo = event.target.files?.[0];
 
     if (!arquivo) return;
+    if (!/\.mp4$/i.test(arquivo.name) && arquivo.type !== "video/mp4") {
+      alert("Selecione um vídeo no formato MP4.");
+      event.target.value = "";
+      return;
+    }
 
     if (
       publicando ||
@@ -1373,60 +1384,108 @@ formulario.append(
       return;
     }
 
-    if (publicando || enviandoVideo) return;
+    if (publicando || enviandoVideo || publicacaoEmAndamentoRef.current) return;
+
+    const tokenPublicacao = obterToken();
+    if (!tokenPublicacao) {
+      alert("Sua sessão expirou. Faça login novamente.");
+      return;
+    }
+
+    const controller = new AbortController();
+    publicacaoEmAndamentoRef.current = controller;
+    const versaoPublicacao = versaoVideoRef.current;
+    const arquivoPublicacao = arquivoVideo;
+    const usuarioPublicacao = Number(perfilAtual.users_id);
+    const headersPublicacao = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${tokenPublicacao}`,
+    };
+    let prazoPublicacao;
+    let prazoEsgotado = false;
 
     try {
       setPublicando(true);
 
-      const dadosCloudinary =
-        await garantirUploadCloudinary();
+      const dadosCloudinary = await garantirUploadCloudinary();
 
-      const respostaXano = await fetch(
-        XANO_POST_URL,
-        {
-          method: "POST",
-          headers: headersAutenticados(),
-          body: JSON.stringify({
-            post_id: null,
-            url_do_video:
-              dadosCloudinary.secure_url,
-            id_cloudinary:
-              dadosCloudinary.public_id,
-            legenda: null,
+      // O mesmo endpoint inicia/consulta a moderação e só cria o post
+      // quando o Xano confirma a aprovação. Nenhum endpoint adicional.
+      setVerificandoPublicacao(true);
+      prazoPublicacao = setTimeout(() => {
+        prazoEsgotado = true;
+        controller.abort();
+      }, 6 * 60 * 1000);
 
-            // ID do perfil conectado.
-            // O Xano deverá validá-lo com auth.id.
-            usuario_id: perfilAtual.users_id,
-
-            status: "publicado",
-            curtidas: 0,
-            amei: 0,
-            comentarios: [],
-          }),
-        }
-      );
-
-      const textoResposta =
-        await respostaXano.text();
+      const bodyPublicacao = JSON.stringify({
+        post_id: null,
+        tipo: "publicar",
+        url_do_video: dadosCloudinary.secure_url,
+        id_cloudinary: dadosCloudinary.public_id,
+        legenda: null,
+      });
 
       let dadosXano = null;
+      while (true) {
+        if (controller.signal.aborted) {
+          throw new Error("Verificação interrompida.");
+        }
+        if (
+          versaoVideoRef.current !== versaoPublicacao ||
+          arquivoAtualRef.current !== arquivoPublicacao ||
+          obterToken() !== tokenPublicacao
+        ) {
+          throw new Error("O vídeo ou a sessão mudou. Tente novamente.");
+        }
 
-      try {
-        dadosXano = textoResposta
-          ? JSON.parse(textoResposta)
-          : null;
-      } catch {
-        dadosXano = textoResposta;
+        const respostaXano = await fetch(XANO_POST_URL, {
+          method: "POST",
+          headers: headersPublicacao,
+          body: bodyPublicacao,
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        dadosXano = await respostaXano.json().catch(() => null);
+
+        if (respostaXano.status === 401) {
+          throw new Error("Sua sessão expirou. Faça login novamente.");
+        }
+        if (!respostaXano.ok) {
+          throw new Error(
+            dadosXano?.message ||
+            dadosXano?.mensagem ||
+            "Não foi possível confirmar a publicação. Tente novamente."
+          );
+        }
+
+        if (dadosXano?.status === "moderacao_pendente") {
+          await new Promise((resolve) => setTimeout(resolve, 5000));
+          continue;
+        }
+        if (dadosXano?.status === "moderacao_revisao") {
+          throw new Error("O vídeo precisa de revisão antes de ser publicado.");
+        }
+        if (dadosXano?.status === "moderacao_erro") {
+          throw new Error("Não foi possível concluir a verificação de conteúdo. O vídeo não foi publicado.");
+        }
+
+        // Uma resposta de moderação nunca é tratada como publicação.
+        const id = Number(dadosXano?.id);
+        if (
+          !Number.isSafeInteger(id) || id <= 0 ||
+          dadosXano?.status !== "publicado" ||
+          dadosXano?.url_do_video !== dadosCloudinary.secure_url ||
+          dadosXano?.id_cloudinary !== dadosCloudinary.public_id ||
+          Number(dadosXano?.usuario_id) !== usuarioPublicacao
+        ) {
+          throw new Error("Não foi possível confirmar a publicação. Tente novamente.");
+        }
+        break;
       }
 
-      if (!respostaXano.ok) {
-        throw new Error(
-          dadosXano?.message ||
-          dadosXano?.mensagem ||
-          dadosXano?.error ||
-          `O Xano não salvou o vídeo: ${respostaXano.status}`
-        );
-      }
+      clearTimeout(prazoPublicacao);
+      setVerificandoPublicacao(false);
 
       // Preserva a gravação independente no GCS.
       try {
@@ -1477,10 +1536,17 @@ formulario.append(
       );
     } catch (erro) {
       console.error("Erro ao publicar vídeo:", erro);
-      alert(
-        erro.message || "Erro ao publicar vídeo."
-      );
+      if (prazoEsgotado) {
+        alert("O prazo de espera terminou. Clique em Publicar vídeo novamente para verificar o mesmo arquivo.");
+      } else if (!controller.signal.aborted) {
+        alert(erro.message || "Erro ao publicar vídeo.");
+      }
     } finally {
+      clearTimeout(prazoPublicacao);
+      if (publicacaoEmAndamentoRef.current === controller) {
+        publicacaoEmAndamentoRef.current = null;
+      }
+      setVerificandoPublicacao(false);
       setPublicando(false);
     }
   }
@@ -2199,7 +2265,7 @@ const resposta = await fetch(
 
               <input
                 type="file"
-                accept="video/*"
+                accept="video/mp4,.mp4"
                 onChange={escolherVideo}
                 style={{ display: "none" }}
                 disabled={
@@ -2254,7 +2320,11 @@ const resposta = await fetch(
                   }
                 >
                   {publicando
-                    ? "Publicando vídeo..."
+                    ? verificandoPublicacao
+                      ? "Verificando conteúdo..."
+                      : enviandoVideo
+                        ? "Enviando vídeo..."
+                        : "Publicando vídeo..."
                     : "Publicar vídeo"}
                 </button>
 
@@ -3040,4 +3110,4 @@ const styles = {
   },
 };
 
-const contadorMensagens = { display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 24, height: 24, padding: "0 5px", boxSizing: "border-box", borderRadius: 999, backgroundColor: "#1877f2", color: "#fff", fontSize: 12, fontWeight: 700, marginLeft: "auto", flexShrink: 0 };
+const contadorMensagens = { display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 24, height: 24, padding: "0 5px", boxSizing: "border-box", borderRadius: 999, backgroundColor: "#1877f2", color: "#fff", fontSize: 12, fontWeight: 700, marginLeft: "auto", flexShrink: 0 }
