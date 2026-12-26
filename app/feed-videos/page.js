@@ -181,26 +181,10 @@ function extrairNomeOperacao(dados) {
 function extrairInterpretacaoPreliminar(resultado) {
   const texto = resultado?.interpretacaoPreliminar;
   return resultado?.status === "processando" &&
-    typeof texto === "string" && texto.trim() && texto.length <= 4000
+    typeof texto === "string" &&
+    texto.startsWith("Primeiros quadros do vídeo\n") &&
+    texto.length <= 1500
     ? texto.trim() : "";
-}
-
-function unirPrevias(atual, recebida) {
-  if (!recebida) return atual || "";
-  if (!atual) return recebida;
-  // Uma leitura do KV pode chegar atrasada. Preserve trechos já exibidos.
-  const blocos = new Map();
-  const ordem = ["Trecho 1", "Trecho 2", "Interpretação inicial"];
-  for (const texto of [atual, recebida]) {
-    for (const bloco of texto.split(/\n\n(?=Trecho [12] —|Interpretação inicial do vídeo completo)/)) {
-      const tipo = ordem.find(prefixo => bloco.startsWith(prefixo));
-      if (tipo && !blocos.has(tipo)) blocos.set(tipo, bloco);
-    }
-  }
-  if (blocos.size) {
-    return ordem.filter(tipo => blocos.has(tipo)).map(tipo => blocos.get(tipo)).join("\n\n");
-  }
-  return recebida.length >= atual.length ? recebida : atual;
 }
 
 function PainelAnaliseEmAndamento({
@@ -220,22 +204,22 @@ function PainelAnaliseEmAndamento({
       aria-live="polite"
     >
       <h3 style={styles.tituloAnalise}>
-        {previa ? "Análise progressiva do Conrad IA" :
+        {previa ? "Interpretação visual preliminar do Conrad IA" :
           publicado ? "✨ Análise com IA" : "Análise do vídeo"}
       </h3>
       {previa ? (
         <>
           <p style={{ ...styles.textoAnalise, whiteSpace: "pre-wrap" }}>{previa}</p>
           <p style={{ ...styles.mensagem, marginTop: 14 }}>
-            Resultado parcial. A análise completa continua em andamento e
-            substituirá estas atualizações automaticamente.
+            Prévia baseada somente em quadros iniciais, sem análise do áudio.
+            A análise completa continua em andamento e substituirá esta prévia automaticamente.
           </p>
         </>
       ) : (
         <p style={styles.mensagem}>
           {iniciando
             ? "Iniciando a análise do vídeo..."
-            : "A inteligência artificial está analisando este vídeo. Aguarde os primeiros resultados..."}
+            : "A inteligência artificial está analisando este vídeo. Aguarde o resultado completo..."}
         </p>
       )}
     </div>
@@ -1610,6 +1594,7 @@ formulario.append(
       return;
     }
 
+    const inicioAnalise = performance.now();
     try {
       setErroAnalise("");
       setAnaliseConcluida(false);
@@ -1620,6 +1605,9 @@ formulario.append(
 
       const resultado =
         await garantirUploadCloudinary();
+      console.log("CONRAD IA — TEMPO UPLOAD NAVEGADOR:",
+        Math.round(performance.now() - inicioAnalise), "ms");
+      const inicioXano = performance.now();
 const resposta = await fetch(
   XANO_INICIAR_ANALISE_URL,
   {
@@ -1657,8 +1645,22 @@ const resposta = await fetch(
         );
       }
 
+      const retornoInicial = extrairResultadoAnalise(dados);
+      const previa = extrairInterpretacaoPreliminar(retornoInicial);
+      console.log("CONRAD IA — TEMPO INICIO XANO:",
+        Math.round(performance.now() - inicioXano), "ms");
       setOperationName(nomeOperacao);
-      setAnalisandoVideo(true);
+      // A reutilização de uma resposta já concluída é preservada.
+      if (retornoInicial?.status === "concluido") {
+        setResultadoAnalise(retornoInicial);
+        setAnaliseConcluida(true);
+        setAnalisandoVideo(false);
+      } else {
+        setPreviaAnalise(previa);
+        setAnalisandoVideo(true);
+        if (previa) console.log("CONRAD IA — PREVIA VISUAL RECEBIDA:",
+          Math.round(performance.now() - inicioAnalise), "ms");
+      }
 
     } catch (erro) {
       console.error("Erro ao iniciar análise:", erro);
@@ -1726,9 +1728,6 @@ const resposta = await fetch(
           throw new Error(
             "Erro ao consultar a análise."
           );
-        } else if (resultado?.status === "processando") {
-          const previa = extrairInterpretacaoPreliminar(resultado);
-          if (previa) setPreviaAnalise(atual => unirPrevias(atual, previa));
         }
       } catch (erro) {
         console.error(
@@ -1843,12 +1842,15 @@ const resposta = await fetch(
         );
       }
 
+      const retornoInicial = extrairResultadoAnalise(dados);
+      const concluido = retornoInicial?.status === "concluido";
       setAnalisesPublicadas((anterior) => ({
         ...anterior,
         [id]: {
-          status: "processando",
+          status: concluido ? "concluido" : "processando",
           operationName: nomeOperacao,
-          resultado: null,
+          resultado: concluido ? retornoInicial : null,
+          previa: extrairInterpretacaoPreliminar(retornoInicial),
           erro: "",
         },
       }));
@@ -1938,19 +1940,6 @@ const resposta = await fetch(
               },
             };
           });
-        } else if (resultado?.status === "processando") {
-          const previa = extrairInterpretacaoPreliminar(resultado);
-          if (previa) {
-            setAnalisesPublicadas(anterior => {
-              const atual = anterior[id];
-              if (atual?.operationName !== nomeOperacao || atual.status !== "processando") {
-                return anterior;
-              }
-              const unida = unirPrevias(atual.previa, previa);
-              if (unida === atual.previa) return anterior;
-              return { ...anterior, [id]: { ...atual, previa: unida } };
-            });
-          }
         } else if (
           resultado?.status === "parcial" ||
           resultado?.status === "erro"
