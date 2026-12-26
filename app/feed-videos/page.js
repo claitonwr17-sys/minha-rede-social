@@ -187,26 +187,76 @@ function extrairInterpretacaoPreliminar(resultado) {
     ? texto.trim() : "";
 }
 
-// As prévias podem terminar fora de ordem. Conserva a versão mais recente
-// de cada grupo e apresenta os intervalos na ordem real do vídeo.
+// Mantém as cenas recebidas internamente. A interface apresenta UMA de cada vez.
 function extrairPreviaCenas(resultado, nomeOperacao) {
   const texto = resultado?.interpretacaoPreliminar;
-  return resultado?.status === "processando" &&
-    resultado.operationName === nomeOperacao &&
-    [1, 2].includes(resultado.grupoCenas) &&
-    typeof texto === "string" &&
-    /^Cenas \d+–\d+ \(\d+:\d{2} a \d+:\d{2}\)\n/.test(texto) &&
-    texto.length <= 4950 ? texto.trim() : "";
+  if (resultado?.status !== "processando" ||
+      resultado.operationName !== nomeOperacao ||
+      ![1, 2].includes(resultado.grupoCenas) ||
+      typeof texto !== "string" || texto.length > 4950 ||
+      !/^Cenas \d+–\d+ \(\d+:\d{2} a \d+:\d{2}\)\n/.test(texto)) return null;
+
+  // Compatibilidade com operações iniciadas antes da atualização:
+  // sem os tempos individuais reais, não inventamos tempos nem exibimos uma lista.
+  const cenas = resultado.cenas;
+  const linhas = texto.trim().split("\n").slice(1);
+  if (!Array.isArray(cenas) || !cenas.length || cenas.length !== linhas.length)
+    return null;
+  if (cenas.some((cena, i) =>
+    !Number.isSafeInteger(cena?.numero) || cena.numero < 1 ||
+    !Number.isFinite(cena.inicio) || !Number.isFinite(cena.fim) ||
+    cena.inicio < 0 || cena.fim < cena.inicio ||
+    typeof cena.texto !== "string" || !cena.texto.trim() ||
+    (i > 0 && (cena.numero !== cenas[i - 1].numero + 1 ||
+      cena.inicio < cenas[i - 1].inicio)) ||
+    Number(linhas[i].match(/^Cena (\d+):\s*\S/i)?.[1]) !== cena.numero
+  )) return null;
+
+  return { grupo: resultado.grupoCenas, cenas };
 }
 
-function acumularPreviaCenas(anterior, texto) {
-  if (!texto) return anterior || "";
-  const blocos = (anterior || "").split("\n\n").filter(Boolean);
-  const titulo = texto.split("\n")[0];
-  const novos = blocos.filter(bloco => bloco.split("\n")[0] !== titulo);
-  novos.push(texto);
-  const ordem = bloco => Number(bloco.match(/^Cenas (\d+)–/)?.[1] || 0);
-  return novos.sort((a, b) => ordem(a) - ordem(b)).join("\n\n");
+function acumularPreviaCenas(anterior, novo) {
+  if (!novo) return anterior;
+  const inicial = typeof anterior === "string" ? anterior : anterior?.inicial || "";
+  const grupos = typeof anterior === "object" && anterior !== null ? anterior.grupos || {} : {};
+  // A consulta comum pode retornar os mesmos grupos: evita renders redundantes.
+  if (JSON.stringify(grupos[novo.grupo]) === JSON.stringify(novo.cenas)) return anterior;
+  return { inicial, grupos: { ...grupos, [novo.grupo]: novo.cenas } };
+}
+
+function formatarTempoPrevia(tempo) {
+  const segundos = Math.max(0, Math.floor(tempo));
+  return Math.floor(segundos / 60) + ":" + String(segundos % 60).padStart(2, "0");
+}
+
+function selecionarPreviaVisivel(previa, tempo) {
+  const inicial = typeof previa === "string" ? previa : previa?.inicial || "";
+  const cenas = typeof previa === "object" && previa !== null
+    ? Object.values(previa.grupos || {}).flat().sort((a, b) => a.inicio - b.inicio) : [];
+  if (Number.isFinite(tempo)) {
+    const atual = cenas.find(cena => tempo >= cena.inicio && tempo < cena.fim);
+    // Quando a próxima cena ainda não chegou, mantém a última interpretação
+    // disponível, identificando-a como anterior (nunca como a cena atual).
+    const anterior = cenas.filter(cena => cena.inicio <= tempo).at(-1);
+    const cena = atual || anterior;
+    if (cena) {
+      return {
+        titulo: (atual ? "Cena " : "Última cena disponível — ") + cena.numero +
+          " (" + formatarTempoPrevia(cena.inicio) + " a " + formatarTempoPrevia(cena.fim) + ")",
+        texto: cena.texto,
+        tipo: "cena"
+      };
+    }
+  }
+  const quebra = inicial.indexOf("\n");
+  if (inicial) {
+    return {
+      titulo: quebra >= 0 ? inicial.slice(0, quebra) : "Primeiros quadros do vídeo",
+      texto: quebra >= 0 ? inicial.slice(quebra + 1) : inicial,
+      tipo: "inicial"
+    };
+  }
+  return null;
 }
 
 function solicitarPreviasCenas(resultado, operacao, chave, solicitacoes, atualizar) {
@@ -234,9 +284,9 @@ function solicitarPreviasCenas(resultado, operacao, chave, solicitacoes, atualiz
         );
         if (!resposta.ok) return;
         const retorno = extrairResultadoAnalise(await resposta.json());
-        const texto = extrairPreviaCenas(retorno, operacao);
-        if (texto && retorno.grupoCenas === grupo) {
-          atualizar(texto);
+        const grupoRecebido = extrairPreviaCenas(retorno, operacao);
+        if (grupoRecebido && retorno.grupoCenas === grupo) {
+          atualizar(grupoRecebido);
           console.log("CONRAD IA — PREVIA GRUPO CENAS RECEBIDA:", grupo, operacao);
         }
       } catch {
@@ -252,7 +302,27 @@ function PainelAnaliseEmAndamento({
   previa = "",
   publicado = false,
   iniciando = false,
+  videoId,
 }) {
+  const [tempoVideo, setTempoVideo] = useState(null);
+
+  useEffect(() => {
+    const video = document.getElementById(videoId);
+    if (!video) {
+      setTempoVideo(null);
+      return;
+    }
+    const atualizarTempo = () => setTempoVideo(
+      Number.isFinite(video.currentTime) ? video.currentTime : null
+    );
+    atualizarTempo();
+    const eventos = ["timeupdate", "seeking", "seeked", "loadedmetadata", "play", "pause"];
+    eventos.forEach(evento => video.addEventListener(evento, atualizarTempo));
+    return () => eventos.forEach(evento => video.removeEventListener(evento, atualizarTempo));
+  }, [videoId]);
+
+  const visivel = selecionarPreviaVisivel(previa, tempoVideo);
+
   return (
     <div
       className="cv-analysis"
@@ -265,16 +335,18 @@ function PainelAnaliseEmAndamento({
       aria-live="polite"
     >
       <h3 style={styles.tituloAnalise}>
-        {previa ? "Análise progressiva do Conrad IA" :
+        {visivel ? "Análise progressiva do Conrad IA" :
           publicado ? "✨ Análise com IA" : "Análise do vídeo"}
       </h3>
-      {previa ? (
+      {visivel ? (
         <>
-          <p style={{ ...styles.textoAnalise, whiteSpace: "pre-wrap" }}>{previa}</p>
+          <p style={{ ...styles.textoAnalise, marginBottom: 6 }}>{visivel.titulo}</p>
+          <p style={styles.textoAnalise}>{visivel.texto}</p>
           <p style={{ ...styles.mensagem, marginTop: 14 }}>
-            {previa.includes("Cenas ") ? "Atualizações por cenas, com base nos trechos analisados." :
-              "Prévia baseada nos quadros iniciais, sem análise do áudio."}
-            {" "}A análise completa substituirá estas atualizações automaticamente.
+            {visivel.tipo === "cena"
+              ? "A interpretação se atualiza conforme as cenas disponíveis do vídeo."
+              : "Prévia dos primeiros quadros, sem análise do áudio."}
+            {" "}A análise completa substituirá esta prévia automaticamente.
           </p>
         </>
       ) : (
@@ -1804,9 +1876,9 @@ const resposta = await fetch(
           solicitarPreviasCenas(
             resultado, operationName, "rascunho:" + operationName,
             gruposCenasSolicitadosRef.current,
-            textoPrevia => {
+            grupoPrevia => {
               if (operacaoPreviaAtivaRef.current !== operationName) return;
-              setPreviaAnalise(anterior => acumularPreviaCenas(anterior, textoPrevia));
+              setPreviaAnalise(anterior => acumularPreviaCenas(anterior, grupoPrevia));
             }
           );
         }
@@ -2052,12 +2124,12 @@ const resposta = await fetch(
           solicitarPreviasCenas(
             resultado, nomeOperacao, "publicado:" + id + ":" + nomeOperacao,
             gruposCenasSolicitadosRef.current,
-            textoPrevia => {
+            grupoPrevia => {
               setAnalisesPublicadas(anterior => {
                 const atual = anterior[id];
                 if (atual?.operationName !== nomeOperacao || atual.status !== "processando")
                   return anterior;
-                const previa = acumularPreviaCenas(atual.previa, textoPrevia);
+                const previa = acumularPreviaCenas(atual.previa, grupoPrevia);
                 if (previa === atual.previa) return anterior;
                 return { ...anterior, [id]: { ...atual, previa } };
               });
@@ -2429,6 +2501,7 @@ const resposta = await fetch(
             <div>
               <div style={styles.videoCard}>
                 <video
+                  id="cv-video-rascunho"
                   src={videoSelecionado}
                   controls
                   playsInline
@@ -2490,6 +2563,7 @@ const resposta = await fetch(
 
               {analisandoVideo && (
                 <PainelAnaliseEmAndamento
+                  videoId="cv-video-rascunho"
                   iniciando={!operationName}
                   previa={previaAnalise}
                 />
@@ -2615,6 +2689,7 @@ const resposta = await fetch(
                     </div>
 
                     <video
+                      id={`cv-video-publicado-${id}`}
                       src={item.url_do_video}
                       controls
                       playsInline
@@ -2698,6 +2773,7 @@ const resposta = await fetch(
                     {/* ANÁLISE EM ANDAMENTO */}
                     {analisandoPublicacao && (
                       <PainelAnaliseEmAndamento
+                        videoId={`cv-video-publicado-${id}`}
                         publicado={true}
                         iniciando={analise?.status === "iniciando"}
                         previa={analise?.previa || ""}
