@@ -187,6 +187,67 @@ function extrairInterpretacaoPreliminar(resultado) {
     ? texto.trim() : "";
 }
 
+// As prévias podem terminar fora de ordem. Conserva a versão mais recente
+// de cada grupo e apresenta os intervalos na ordem real do vídeo.
+function extrairPreviaCenas(resultado, nomeOperacao) {
+  const texto = resultado?.interpretacaoPreliminar;
+  return resultado?.status === "processando" &&
+    resultado.operationName === nomeOperacao &&
+    [1, 2].includes(resultado.grupoCenas) &&
+    typeof texto === "string" &&
+    /^Cenas \d+–\d+ \(\d+:\d{2} a \d+:\d{2}\)\n/.test(texto) &&
+    texto.length <= 4950 ? texto.trim() : "";
+}
+
+function acumularPreviaCenas(anterior, texto) {
+  if (!texto) return anterior || "";
+  const blocos = (anterior || "").split("\n\n").filter(Boolean);
+  const titulo = texto.split("\n")[0];
+  const novos = blocos.filter(bloco => bloco.split("\n")[0] !== titulo);
+  novos.push(texto);
+  const ordem = bloco => Number(bloco.match(/^Cenas (\d+)–/)?.[1] || 0);
+  return novos.sort((a, b) => ordem(a) - ordem(b)).join("\n\n");
+}
+
+function solicitarPreviasCenas(resultado, operacao, chave, solicitacoes, atualizar) {
+  // Recupera também os resultados já recebidos por outra consulta autorizada.
+  for (const grupo of [1, 2]) {
+    const salvo = extrairPreviaCenas(resultado?.[`grupoCena${grupo}`], operacao);
+    if (salvo) atualizar(salvo);
+  }
+  if (resultado?.status !== "processando" || resultado.cenasDisponiveis !== true ||
+      resultado.operationName !== operacao) return;
+
+  for (const grupo of [1, 2]) {
+    const id = chave + ":" + grupo;
+    if (solicitacoes.has(id)) continue;
+    solicitacoes.add(id);
+    if (resultado?.[`grupoCena${grupo}`]) continue;
+    // Não aguarda essas chamadas na consulta normal, nem cria outro endpoint.
+    const controlador = new AbortController();
+    const prazo = setTimeout(() => controlador.abort(), 18000);
+    void (async () => {
+      try {
+        const resposta = await fetch(
+          `${XANO_CONSULTAR_ANALISE_URL}?operation_name=${encodeURIComponent(operacao)}&grupo_cenas=${grupo}`,
+          { method: "GET", headers: headersAutenticados(), cache: "no-store", signal: controlador.signal }
+        );
+        if (!resposta.ok) return;
+        const retorno = extrairResultadoAnalise(await resposta.json());
+        const texto = extrairPreviaCenas(retorno, operacao);
+        if (texto && retorno.grupoCenas === grupo) {
+          atualizar(texto);
+          console.log("CONRAD IA — PREVIA GRUPO CENAS RECEBIDA:", grupo, operacao);
+        }
+      } catch {
+        // A prévia é opcional; a consulta da análise completa continua.
+      } finally {
+        clearTimeout(prazo);
+      }
+    })();
+  }
+}
+
 function PainelAnaliseEmAndamento({
   previa = "",
   publicado = false,
@@ -204,15 +265,16 @@ function PainelAnaliseEmAndamento({
       aria-live="polite"
     >
       <h3 style={styles.tituloAnalise}>
-        {previa ? "Interpretação visual preliminar do Conrad IA" :
+        {previa ? "Análise progressiva do Conrad IA" :
           publicado ? "✨ Análise com IA" : "Análise do vídeo"}
       </h3>
       {previa ? (
         <>
           <p style={{ ...styles.textoAnalise, whiteSpace: "pre-wrap" }}>{previa}</p>
           <p style={{ ...styles.mensagem, marginTop: 14 }}>
-            Prévia baseada somente em quadros iniciais, sem análise do áudio.
-            A análise completa continua em andamento e substituirá esta prévia automaticamente.
+            {previa.includes("Cenas ") ? "Atualizações por cenas, com base nos trechos analisados." :
+              "Prévia baseada nos quadros iniciais, sem análise do áudio."}
+            {" "}A análise completa substituirá estas atualizações automaticamente.
           </p>
         </>
       ) : (
@@ -794,6 +856,8 @@ export default function FeedVideos() {
   const iniciandoPublicadasRef = useRef(new Set());
   const interacoesEmAndamentoRef = useRef(new Set());
   const consultaAnaliseRef = useRef(false);
+  const operacaoPreviaAtivaRef = useRef("");
+  const gruposCenasSolicitadosRef = useRef(new Set());
 
   // =====================================================
   // CARREGAR PERFIL DO USUÁRIO CONECTADO
@@ -1199,6 +1263,7 @@ async function enviarComentario(item) {
       URL.revokeObjectURL(videoSelecionado);
     }
 
+    operacaoPreviaAtivaRef.current = "";
     versaoVideoRef.current += 1;
     arquivoAtualRef.current = arquivo;
     dadosUploadRef.current = null;
@@ -1233,6 +1298,7 @@ async function enviarComentario(item) {
       URL.revokeObjectURL(videoSelecionado);
     }
 
+    operacaoPreviaAtivaRef.current = "";
     versaoVideoRef.current += 1;
     arquivoAtualRef.current = null;
     dadosUploadRef.current = null;
@@ -1595,6 +1661,7 @@ formulario.append(
     }
 
     const inicioAnalise = performance.now();
+    operacaoPreviaAtivaRef.current = "";
     try {
       setErroAnalise("");
       setAnaliseConcluida(false);
@@ -1656,6 +1723,7 @@ const resposta = await fetch(
         setAnaliseConcluida(true);
         setAnalisandoVideo(false);
       } else {
+        operacaoPreviaAtivaRef.current = nomeOperacao;
         setPreviaAnalise(previa);
         setAnalisandoVideo(true);
         if (previa) console.log("CONRAD IA — PREVIA VISUAL RECEBIDA:",
@@ -1707,7 +1775,10 @@ const resposta = await fetch(
         const resultado =
           extrairResultadoAnalise(dados);
 
+        if (operacaoPreviaAtivaRef.current !== operationName) return;
+
         if (resultado?.status === "concluido") {
+          operacaoPreviaAtivaRef.current = "";
           setPreviaAnalise("");
           setResultadoAnalise(resultado);
           setAnaliseConcluida(true);
@@ -1717,6 +1788,7 @@ const resposta = await fetch(
           resultado?.status === "parcial" ||
           resultado?.status === "erro"
         ) {
+          operacaoPreviaAtivaRef.current = "";
           setErroAnalise(
             resultado.detalhes ||
             resultado.mensagem ||
@@ -1728,8 +1800,19 @@ const resposta = await fetch(
           throw new Error(
             "Erro ao consultar a análise."
           );
+        } else if (resultado?.status === "processando") {
+          solicitarPreviasCenas(
+            resultado, operationName, "rascunho:" + operationName,
+            gruposCenasSolicitadosRef.current,
+            textoPrevia => {
+              if (operacaoPreviaAtivaRef.current !== operationName) return;
+              setPreviaAnalise(anterior => acumularPreviaCenas(anterior, textoPrevia));
+            }
+          );
         }
       } catch (erro) {
+        if (operacaoPreviaAtivaRef.current !== operationName) return;
+        operacaoPreviaAtivaRef.current = "";
         console.error(
           "Erro ao consultar análise:",
           erro
@@ -1965,6 +2048,21 @@ const resposta = await fetch(
               },
             };
           });
+        } else if (resultado?.status === "processando") {
+          solicitarPreviasCenas(
+            resultado, nomeOperacao, "publicado:" + id + ":" + nomeOperacao,
+            gruposCenasSolicitadosRef.current,
+            textoPrevia => {
+              setAnalisesPublicadas(anterior => {
+                const atual = anterior[id];
+                if (atual?.operationName !== nomeOperacao || atual.status !== "processando")
+                  return anterior;
+                const previa = acumularPreviaCenas(atual.previa, textoPrevia);
+                if (previa === atual.previa) return anterior;
+                return { ...anterior, [id]: { ...atual, previa } };
+              });
+            }
+          );
         }
       } catch (erro) {
         console.error(
