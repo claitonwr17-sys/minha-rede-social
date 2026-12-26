@@ -177,7 +177,34 @@ function extrairNomeOperacao(dados) {
   );
 }
 
+// A prévia não autoriza publicação nem substitui a análise definitiva.
+function extrairInterpretacaoPreliminar(resultado) {
+  const texto = resultado?.interpretacaoPreliminar;
+  return resultado?.status === "processando" &&
+    typeof texto === "string" && texto.trim() && texto.length <= 4000
+    ? texto.trim() : "";
+}
+
+function unirPrevias(atual, recebida) {
+  if (!recebida) return atual || "";
+  if (!atual) return recebida;
+  // Uma leitura do KV pode chegar atrasada. Preserve trechos já exibidos.
+  const blocos = new Map();
+  const ordem = ["Trecho 1", "Trecho 2", "Interpretação inicial"];
+  for (const texto of [atual, recebida]) {
+    for (const bloco of texto.split(/\n\n(?=Trecho [12] —|Interpretação inicial do vídeo completo)/)) {
+      const tipo = ordem.find(prefixo => bloco.startsWith(prefixo));
+      if (tipo && !blocos.has(tipo)) blocos.set(tipo, bloco);
+    }
+  }
+  if (blocos.size) {
+    return ordem.filter(tipo => blocos.has(tipo)).map(tipo => blocos.get(tipo)).join("\n\n");
+  }
+  return recebida.length >= atual.length ? recebida : atual;
+}
+
 function PainelAnaliseEmAndamento({
+  previa = "",
   publicado = false,
   iniciando = false,
 }) {
@@ -193,13 +220,24 @@ function PainelAnaliseEmAndamento({
       aria-live="polite"
     >
       <h3 style={styles.tituloAnalise}>
-        {publicado ? "✨ Análise com IA" : "Análise do vídeo"}
+        {previa ? "Análise progressiva do Conrad IA" :
+          publicado ? "✨ Análise com IA" : "Análise do vídeo"}
       </h3>
-      <p style={styles.mensagem}>
-        {iniciando
-          ? "Iniciando a análise do vídeo..."
-          : "A inteligência artificial está analisando este vídeo. Aguarde o resultado completo..."}
-      </p>
+      {previa ? (
+        <>
+          <p style={{ ...styles.textoAnalise, whiteSpace: "pre-wrap" }}>{previa}</p>
+          <p style={{ ...styles.mensagem, marginTop: 14 }}>
+            Resultado parcial. A análise completa continua em andamento e
+            substituirá estas atualizações automaticamente.
+          </p>
+        </>
+      ) : (
+        <p style={styles.mensagem}>
+          {iniciando
+            ? "Iniciando a análise do vídeo..."
+            : "A inteligência artificial está analisando este vídeo. Aguarde os primeiros resultados..."}
+        </p>
+      )}
     </div>
   );
 }
@@ -739,6 +777,7 @@ export default function FeedVideos() {
     useState(false);
   const [resultadoAnalise, setResultadoAnalise] =
     useState(null);
+  const [previaAnalise, setPreviaAnalise] = useState("");
   const [erroAnalise, setErroAnalise] = useState("");
   const [operationName, setOperationName] = useState("");
 
@@ -1188,6 +1227,7 @@ async function enviarComentario(item) {
 
     setAnaliseConcluida(false);
     setResultadoAnalise(null);
+    setPreviaAnalise("");
     setErroAnalise("");
     setOperationName("");
     setAnalisandoVideo(false);
@@ -1218,6 +1258,7 @@ async function enviarComentario(item) {
     setVideoSelecionado(null);
     setAnaliseConcluida(false);
     setResultadoAnalise(null);
+    setPreviaAnalise("");
     setErroAnalise("");
     setOperationName("");
     setAnalisandoVideo(false);
@@ -1573,6 +1614,7 @@ formulario.append(
       setErroAnalise("");
       setAnaliseConcluida(false);
       setResultadoAnalise(null);
+      setPreviaAnalise("");
       setOperationName("");
       setAnalisandoVideo(true);
 
@@ -1664,6 +1706,7 @@ const resposta = await fetch(
           extrairResultadoAnalise(dados);
 
         if (resultado?.status === "concluido") {
+          setPreviaAnalise("");
           setResultadoAnalise(resultado);
           setAnaliseConcluida(true);
           setAnalisandoVideo(false);
@@ -1683,6 +1726,9 @@ const resposta = await fetch(
           throw new Error(
             "Erro ao consultar a análise."
           );
+        } else if (resultado?.status === "processando") {
+          const previa = extrairInterpretacaoPreliminar(resultado);
+          if (previa) setPreviaAnalise(atual => unirPrevias(atual, previa));
         }
       } catch (erro) {
         console.error(
@@ -1892,6 +1938,19 @@ const resposta = await fetch(
               },
             };
           });
+        } else if (resultado?.status === "processando") {
+          const previa = extrairInterpretacaoPreliminar(resultado);
+          if (previa) {
+            setAnalisesPublicadas(anterior => {
+              const atual = anterior[id];
+              if (atual?.operationName !== nomeOperacao || atual.status !== "processando") {
+                return anterior;
+              }
+              const unida = unirPrevias(atual.previa, previa);
+              if (unida === atual.previa) return anterior;
+              return { ...anterior, [id]: { ...atual, previa: unida } };
+            });
+          }
         } else if (
           resultado?.status === "parcial" ||
           resultado?.status === "erro"
@@ -2345,6 +2404,7 @@ const resposta = await fetch(
               {analisandoVideo && (
                 <PainelAnaliseEmAndamento
                   iniciando={!operationName}
+                  previa={previaAnalise}
                 />
               )}
 
@@ -2553,6 +2613,7 @@ const resposta = await fetch(
                       <PainelAnaliseEmAndamento
                         publicado={true}
                         iniciando={analise?.status === "iniciando"}
+                        previa={analise?.previa || ""}
                       />
                     )}
 
@@ -3110,4 +3171,4 @@ const styles = {
   },
 };
 
-const contadorMensagens = { display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 24, height: 24, padding: "0 5px", boxSizing: "border-box", borderRadius: 999, backgroundColor: "#1877f2", color: "#fff", fontSize: 12, fontWeight: 700, marginLeft: "auto", flexShrink: 0 }
+const contadorMensagens = { display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 24, height: 24, padding: "0 5px", boxSizing: "border-box", borderRadius: 999, backgroundColor: "#1877f2", color: "#fff", fontSize: 12, fontWeight: 700, marginLeft: "auto", flexShrink: 0 };
