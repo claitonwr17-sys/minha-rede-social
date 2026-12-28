@@ -16,6 +16,9 @@ export default function Pag2() {
 
   const [texto, setTexto] = useState("");
   const [posts, setPosts] = useState([]);
+  const [sessaoAutor, setSessaoAutor] = useState(null);
+  const [excluindoPosts, setExcluindoPosts] = useState({});
+  const exclusoesEmAndamentoRef = useRef(new Set());
   const [respostaIA, setRespostaIA] = useState("");
   const [analiseId, setAnaliseId] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -27,6 +30,67 @@ export default function Pag2() {
   const [menuMobileAberto, setMenuMobileAberto] = useState(false);
   const [mensagensNaoLidas, setMensagensNaoLidas] = useState(0);
   const [solicitacoesPendentes, setSolicitacoesPendentes] = useState(0);
+
+  // Identifica o usuário conectado pelo endpoint de perfil já existente.
+  useEffect(() => {
+    let ativo = true;
+    let controller;
+
+    async function carregarAutorConectado() {
+      controller?.abort();
+      setSessaoAutor(null);
+      const token = localStorage.getItem("token");
+      if (!token) return;
+
+      const consulta = new AbortController();
+      controller = consulta;
+
+      try {
+        const resposta = await fetch(
+          "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/meu_perfil",
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/json",
+            },
+            cache: "no-store",
+            signal: consulta.signal,
+          }
+        );
+
+        if (!resposta.ok) {
+          throw new Error(`Erro ao consultar perfil: ${resposta.status}`);
+        }
+        const perfil = await resposta.json();
+        const id = Number(perfil?.users_id);
+
+        if (ativo && !consulta.signal.aborted &&
+            localStorage.getItem("token") === token &&
+            Number.isSafeInteger(id) && id > 0) {
+          setSessaoAutor({ id, token });
+        }
+      } catch (erro) {
+        if (ativo && !consulta.signal.aborted) {
+          console.error("Não foi possível identificar o autor conectado:", erro);
+        }
+      }
+    }
+
+    function aoMudarSessaoAutor(evento) {
+      if (evento.key === "token" || evento.key === null) {
+        carregarAutorConectado();
+      }
+    }
+
+    carregarAutorConectado();
+    window.addEventListener("storage", aoMudarSessaoAutor);
+    return () => {
+      ativo = false;
+      controller?.abort();
+      window.removeEventListener("storage", aoMudarSessaoAutor);
+    };
+  }, []);
 
   // Contador geral: uma consulta por vez, somente com a página visível.
   useEffect(() => {
@@ -395,6 +459,7 @@ useEffect(() => {
 
   function logout() {
     localStorage.removeItem("token");
+    setSessaoAutor(null);
     setMensagensNaoLidas(0);
     setSolicitacoesPendentes(0);
     router.push("/");
@@ -595,6 +660,88 @@ async function reagirPost(id, tipo) {
   }
 }
 
+
+  // Excluir somente a própria publicação; o Xano valida a propriedade novamente.
+  function podeExcluirPublicacao(post) {
+    const id = Number(post?.id);
+    const autor = Number(post?._usuario_id);
+    return (
+      !!sessaoAutor &&
+      typeof window !== "undefined" &&
+      localStorage.getItem("token") === sessaoAutor.token &&
+      Number.isSafeInteger(id) && id > 0 &&
+      Number.isSafeInteger(autor) && autor > 0 &&
+      autor === sessaoAutor.id
+    );
+  }
+
+  async function excluirPublicacao(post) {
+    if (!podeExcluirPublicacao(post)) return;
+
+    const postId = Number(post.id);
+    const chave = String(postId);
+    const token = localStorage.getItem("token");
+
+    if (!token || exclusoesEmAndamentoRef.current.has(chave)) return;
+    if (!window.confirm("Deseja excluir esta publicação do feed?")) return;
+    if (localStorage.getItem("token") !== token) return;
+
+    exclusoesEmAndamentoRef.current.add(chave);
+    setExcluindoPosts((anterior) => ({ ...anterior, [chave]: true }));
+
+    try {
+      const resposta = await fetch(
+        "https://xf1j-vuao-5khy.n7e.xano.io/api:Pg6r9BN3/PATCH",
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            post_id: postId,
+            tipo: "excluir",
+          }),
+        }
+      );
+
+      if (resposta.status === 401) {
+        throw new Error("Sua sessão expirou. Faça login novamente.");
+      }
+
+      const dados = await resposta.json();
+      if (!resposta.ok) {
+        throw new Error(dados?.message || "Não foi possível excluir a publicação.");
+      }
+
+      if (Number(dados?.id) !== postId || dados?.status !== "excluido") {
+        throw new Error("Não foi possível confirmar a exclusão da publicação.");
+      }
+
+      if (localStorage.getItem("token") !== token) return;
+
+      // Descarta a consulta antiga antes de retirar o post da lista.
+      consultaPostsRef.current?.abort();
+      setPosts((anteriores) =>
+        anteriores.filter((item) => Number(item.id) !== postId)
+      );
+      setPostSelecionado((anterior) =>
+        Number(anterior?.id) === postId ? null : anterior
+      );
+    } catch (erro) {
+      console.error("Erro ao excluir publicação:", erro);
+      if (localStorage.getItem("token") === token) {
+        alert(erro.message || "Não foi possível excluir a publicação. Tente novamente.");
+      }
+    } finally {
+      exclusoesEmAndamentoRef.current.delete(chave);
+      setExcluindoPosts((anterior) => {
+        const atualizados = { ...anterior };
+        delete atualizados[chave];
+        return atualizados;
+      });
+    }
+  }
 
   return (
     <div className="conrad-home" style={styles.page}>
@@ -985,6 +1132,7 @@ async function reagirPost(id, tipo) {
                 <button
                   type="button"
                   className="ch-action" style={styles.actionButton}
+                  disabled={!!excluindoPosts[String(Number(post.id))]}
                   onClick={() => reagirPost(post.id, "curtir")}
                 >
                   👍🏿 Curtir {post.curtir || 0}
@@ -993,6 +1141,7 @@ async function reagirPost(id, tipo) {
                 <button
                   type="button"
                   className="ch-action" style={styles.actionButton}
+                  disabled={!!excluindoPosts[String(Number(post.id))]}
                   onClick={() => reagirPost(post.id, "amei")}
                 >
                   🖤 Amei {post.amei || 0}
@@ -1001,6 +1150,7 @@ async function reagirPost(id, tipo) {
                 <button
                   type="button"
                   className="ch-action" style={styles.actionButton}
+                  disabled={!!excluindoPosts[String(Number(post.id))]}
                   onClick={() => {
                     setPostSelecionado(post);
                     setComentariosAberto(true);
@@ -1008,6 +1158,20 @@ async function reagirPost(id, tipo) {
                 >
                   💬 Comentarios ({post.comentarios?.length || 0})
                 </button>
+
+                {podeExcluirPublicacao(post) && (
+                  <button
+                    type="button"
+                    className="ch-action"
+                    style={styles.botaoExcluirPublicacao}
+                    disabled={!!excluindoPosts[String(Number(post.id))]}
+                    onClick={() => excluirPublicacao(post)}
+                  >
+                    {excluindoPosts[String(Number(post.id))]
+                      ? "Excluindo..."
+                      : "Excluir publicação"}
+                  </button>
+                )}
               </div>
             </div>
           ))}
@@ -1433,6 +1597,17 @@ erroPesquisa: {
     paddingTop: 10,
     borderTop: "1px solid #eee",
     flexWrap: "wrap",
+  },
+
+  botaoExcluirPublicacao: {
+    backgroundColor: "#fff",
+    color: "#b91c1c",
+    border: "1px solid #e5b5b5",
+    borderRadius: 10,
+    padding: "10px 14px",
+    fontSize: 15,
+    fontWeight: "bold",
+    cursor: "pointer",
   },
 
   actionButton: {
