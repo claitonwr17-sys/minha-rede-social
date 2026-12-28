@@ -87,6 +87,17 @@ function obterIdAutor(item) {
   );
 }
 
+function podeExcluirConClip(item, perfilAtual) {
+  const autorId = Number(item?.usuario_id);
+  const usuarioId = Number(perfilAtual?.users_id);
+  const postId = Number(item?.id);
+  return (
+    Number.isSafeInteger(postId) && postId > 0 &&
+    Number.isSafeInteger(usuarioId) && usuarioId > 0 &&
+    Number.isSafeInteger(autorId) && autorId === usuarioId
+  );
+}
+
 function obterAutorVideo(item, perfilAtual) {
   const perfil = obterPerfilDoVideo(item);
 
@@ -1151,7 +1162,7 @@ async function atualizarInteracao(item, tipo, comentario = "") {
     return false;
   }
 
-  if (!["curtir", "amei", "comentar"].includes(tipo)) {
+  if (!["curtir", "amei", "comentar", "excluir"].includes(tipo)) {
     return false;
   }
 
@@ -1180,12 +1191,24 @@ async function atualizarInteracao(item, tipo, comentario = "") {
     return false;
   }
 
+  if (tipo === "excluir") {
+    if (!podeExcluirConClip(item, perfilAtual)) return false;
+    if (iniciandoPublicadasRef.current.has(id)) {
+      alert("Aguarde o início da análise para excluir este ConClip.");
+      return false;
+    }
+    if (!window.confirm("Deseja excluir este ConClip do feed?")) {
+      return false;
+    }
+    if (obterToken() !== token) return false;
+  }
+
   versaoInteracoesRef.current += 1;
   interacoesEmAndamentoRef.current.add(id);
 
   setAtualizandoInteracao((anterior) => ({
     ...anterior,
-    [id]: true,
+    [id]: tipo === "excluir" ? "excluindo" : true,
   }));
 
   try {
@@ -1226,6 +1249,22 @@ async function atualizarInteracao(item, tipo, comentario = "") {
       );
     }
 
+    // O Xano confirma a propriedade antes de marcar a publicação como excluída.
+    if (tipo === "excluir") {
+      if (Number(resultado?.id) !== postId || resultado?.status !== "excluido") {
+        throw new Error("Resposta inválida do servidor ao excluir o ConClip.");
+      }
+      if (obterToken() !== token) return false;
+
+      // Descarta consultas antigas que poderiam recolocar o ConClip no feed.
+      consultaFeedRef.current?.controller.abort();
+      setVideos((listaAnterior) =>
+        listaAnterior.filter((video) => String(video.id) !== id)
+      );
+      fecharAnalisePublicada(id);
+      return true;
+    }
+
     if (
       Number(resultado.id) !== postId ||
       !Number.isInteger(resultado.curtidas) ||
@@ -1260,7 +1299,9 @@ async function atualizarInteracao(item, tipo, comentario = "") {
   } catch (erro) {
     console.error("Erro na interação:", erro);
 
-    alert("Não foi possível atualizar a interação.");
+    alert(tipo === "excluir"
+      ? "Não foi possível confirmar a exclusão do ConClip. Tente novamente."
+      : "Não foi possível atualizar a interação.");
 
     return false;
   } finally {
@@ -1934,7 +1975,8 @@ const resposta = await fetch(
       return;
     }
 
-    if (iniciandoPublicadasRef.current.has(id)) {
+    if (iniciandoPublicadasRef.current.has(id) ||
+        interacoesEmAndamentoRef.current.has(id)) {
       return;
     }
 
@@ -2763,7 +2805,8 @@ const resposta = await fetch(
                         type="button"
                         style={styles.botaoAnalisarIA}
                         disabled={
-                          analisandoPublicacao
+                          analisandoPublicacao ||
+                          atualizandoInteracao[item.id] === "excluindo"
                         }
                         onClick={() =>
                           analisarPublicacao(item)
@@ -2773,6 +2816,21 @@ const resposta = await fetch(
                           ? "✨ Analisando com IA..."
                           : "✨ Analisar com IA"}
                       </button>
+                      {podeExcluirConClip(item, perfilAtual) && (
+                        <button
+                          type="button"
+                          style={styles.botaoExcluirConClip}
+                          disabled={
+                            !!atualizandoInteracao[item.id] ||
+                            analise?.status === "iniciando"
+                          }
+                          onClick={() => atualizarInteracao(item, "excluir")}
+                        >
+                          {atualizandoInteracao[item.id] === "excluindo"
+                            ? "Excluindo..."
+                            : "Excluir ConClip"}
+                        </button>
+                      )}
                     </div>
 
                     {/* ANÁLISE EM ANDAMENTO */}
@@ -3226,6 +3284,17 @@ const styles = {
     backgroundColor: "#fff",
     color: "#000",
     border: "1px solid #ddd",
+    borderRadius: 10,
+    padding: "11px 16px",
+    fontSize: 14,
+    fontWeight: "bold",
+    cursor: "pointer",
+  },
+
+  botaoExcluirConClip: {
+    backgroundColor: "#fff",
+    color: "#b91c1c",
+    border: "1px solid #e5b5b5",
     borderRadius: 10,
     padding: "11px 16px",
     fontSize: 14,
