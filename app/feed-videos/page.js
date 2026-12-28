@@ -2458,10 +2458,10 @@ const resposta = await fetch(
             </h1>
             <h2 style={styles.tituloConClips}>ConClips</h2>
             <p style={styles.descricaoConClips}>
-              Os ConClips são vídeos de curta duração, de até 3 minutos, para
-              compartilhar ideias, experiências, entretenimento e momentos do
-              cotidiano no Conrad IA.
-            </p>
+  Os ConClips são vídeos de curta duração para
+  compartilhar ideias, experiências, entretenimento
+  e momentos do cotidiano no Conrad IA.
+</p>
             <div className="cv-user" style={styles.usuario}>
               <Avatar
                 foto={obterUrlFoto(
