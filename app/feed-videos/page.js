@@ -2456,7 +2456,7 @@ const resposta = await fetch(
             <h1 className="cv-titulo" style={styles.titulo}>
               🎬 Feed de vídeos
             </h1>
-            <h2 style={styles.tituloConClips}>ConClips</h2>
+            <h2 style={styles.tituloConClips}>ConClip</h2>
             <p style={styles.descricaoConClips}>
   Os ConClips são vídeos de curta duração para
   compartilhar ideias, experiências, entretenimento
