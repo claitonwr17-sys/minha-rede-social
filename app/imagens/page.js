@@ -478,6 +478,8 @@ export default function Imagens() {
   }, []);
 
   const [imagens, setImagens] = useState([]);
+  const [excluindoImagens, setExcluindoImagens] = useState({});
+  const exclusoesEmAndamentoRef = useRef(new Set());
   const [novoComentario, setNovoComentario] = useState("");
   const [postSelecionado, setPostSelecionado] = useState(null);
   const [comentariosAberto, setComentariosAberto] = useState(false);
@@ -603,6 +605,17 @@ export default function Imagens() {
       img?.usuario_id ??
       img?._usuario_id ??
       null
+    );
+  }
+
+  function podeExcluirImagem(img) {
+    const usuarioId = Number(perfilAtual?.users_id);
+    const autorId = Number(img?.usuario_id);
+    const postId = Number(img?.id);
+    return (
+      Number.isSafeInteger(postId) && postId > 0 &&
+      Number.isSafeInteger(usuarioId) && usuarioId > 0 &&
+      Number.isSafeInteger(autorId) && autorId === usuarioId
     );
   }
 
@@ -878,6 +891,80 @@ async function comentar(post) {
   }
 }
 
+
+  // =====================================================
+  // EXCLUIR A PRÓPRIA IMAGEM
+  // =====================================================
+  async function excluirImagem(post) {
+    if (!podeExcluirImagem(post)) return;
+
+    const postId = Number(post.id);
+    const chave = String(postId);
+    const token = obterToken();
+
+    if (!token) {
+      alert("Sua sessão expirou. Faça login novamente.");
+      return;
+    }
+
+    if (exclusoesEmAndamentoRef.current.has(chave)) return;
+    if (!window.confirm("Deseja excluir esta imagem do feed?")) return;
+    if (obterToken() !== token) return;
+
+    exclusoesEmAndamentoRef.current.add(chave);
+    setExcluindoImagens((anterior) => ({ ...anterior, [chave]: true }));
+
+    try {
+      const res = await fetch(`${XANO_BASE}/Reagir_a_iamgens`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          post_id: postId,
+          tipo: "excluir",
+        }),
+      });
+
+      if (res.status === 401) {
+        throw new Error("Sua sessão expirou. Faça login novamente.");
+      }
+
+      const dados = await res.json();
+
+      if (!res.ok) {
+        throw new Error(dados?.message || "Não foi possível excluir a imagem.");
+      }
+
+      if (Number(dados?.id) !== postId || dados?.status !== "excluido") {
+        throw new Error("Não foi possível confirmar a exclusão da imagem.");
+      }
+
+      if (obterToken() !== token) return;
+
+      // Impede que uma consulta anterior recoloque a imagem excluída no feed.
+      consultaImagensRef.current?.abort();
+      setImagens((anteriores) =>
+        anteriores.filter((img) => Number(img.id) !== postId)
+      );
+      setPostSelecionado((anterior) =>
+        Number(anterior?.id) === postId ? null : anterior
+      );
+    } catch (erro) {
+      console.error("Erro ao excluir imagem:", erro);
+      if (obterToken() === token) {
+        alert(erro.message || "Não foi possível excluir a imagem. Tente novamente.");
+      }
+    } finally {
+      exclusoesEmAndamentoRef.current.delete(chave);
+      setExcluindoImagens((anterior) => {
+        const atualizadas = { ...anterior };
+        delete atualizadas[chave];
+        return atualizadas;
+      });
+    }
+  }
 
   // =====================================================
   // VOLTAR PARA HOME
@@ -1629,6 +1716,7 @@ function cancelarImagem() {
               <div className="ci-actions" style={styles.actions}>
                 <button
                   className="ci-action" style={styles.button}
+                  disabled={!!excluindoImagens[String(Number(img.id))]}
                   onClick={() => curtir(img)}
                 >
                   👍🏿 Curtir {img.curtir || 0}
@@ -1636,6 +1724,7 @@ function cancelarImagem() {
 
                 <button
                   className="ci-action" style={styles.button}
+                  disabled={!!excluindoImagens[String(Number(img.id))]}
                   onClick={() => darAmei(img)}
                 >
                   🖤 Amei {img.amei || 0}
@@ -1643,6 +1732,7 @@ function cancelarImagem() {
 
                 <button
                   className="ci-action" style={styles.button}
+                  disabled={!!excluindoImagens[String(Number(img.id))]}
                   onClick={() => {
                     setPostSelecionado(img);
                     setComentariosAberto(true);
@@ -1650,6 +1740,20 @@ function cancelarImagem() {
                 >
                   💬 {img.comentarios?.length || 0}
                 </button>
+
+                {podeExcluirImagem(img) && (
+                  <button
+                    type="button"
+                    className="ci-action"
+                    style={styles.botaoExcluirImagem}
+                    disabled={!!excluindoImagens[String(Number(img.id))]}
+                    onClick={() => excluirImagem(img)}
+                  >
+                    {excluindoImagens[String(Number(img.id))]
+                      ? "Excluindo..."
+                      : "Excluir imagem"}
+                  </button>
+                )}
               </div>
             </div>
           );
@@ -1931,7 +2035,19 @@ const styles = {
   actions: {
     display: "flex",
     justifyContent: "space-around",
+    flexWrap: "wrap",
+    gap: 6,
     marginTop: 10,
+  },
+
+  botaoExcluirImagem: {
+    background: "#fff",
+    color: "#b91c1c",
+    border: "1px solid #e5b5b5",
+    borderRadius: 10,
+    padding: 10,
+    cursor: "pointer",
+    fontWeight: "bold",
   },
 
   button: {
