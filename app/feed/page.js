@@ -16,6 +16,7 @@ export default function Pag2() {
 
   const [texto, setTexto] = useState("");
   const [posts, setPosts] = useState([]);
+  const [postComAnaliseAberta, setPostComAnaliseAberta] = useState(null);
   const [sessaoAutor, setSessaoAutor] = useState(null);
   const [excluindoPosts, setExcluindoPosts] = useState({});
   const exclusoesEmAndamentoRef = useRef(new Set());
@@ -728,6 +729,9 @@ async function reagirPost(id, tipo) {
       setPostSelecionado((anterior) =>
         Number(anterior?.id) === postId ? null : anterior
       );
+      setPostComAnaliseAberta((anterior) =>
+        anterior === chave ? null : anterior
+      );
     } catch (erro) {
       console.error("Erro ao excluir publicação:", erro);
       if (localStorage.getItem("token") === token) {
@@ -1159,6 +1163,20 @@ async function reagirPost(id, tipo) {
                   💬 Comentarios ({post.comentarios?.length || 0})
                 </button>
 
+                <button
+                  type="button"
+                  className="ch-action" style={styles.actionButton}
+                  aria-expanded={postComAnaliseAberta === String(post.id)}
+                  disabled={!!excluindoPosts[String(Number(post.id))]}
+                  onClick={() => setPostComAnaliseAberta((anterior) =>
+                    anterior === String(post.id) ? null : String(post.id)
+                  )}
+                >
+                  {postComAnaliseAberta === String(post.id)
+                    ? "Ocultar análise"
+                    : "Analisar texto"}
+                </button>
+
                 {podeExcluirPublicacao(post) && (
                   <button
                     type="button"
@@ -1173,6 +1191,18 @@ async function reagirPost(id, tipo) {
                   </button>
                 )}
               </div>
+
+              {/* ANÁLISE JÁ SALVA DO TEXTO PUBLICADO */}
+              {postComAnaliseAberta === String(post.id) && (
+                <div style={styles.analisePublicada}>
+                  <strong>Interpretação do Conrad IA</strong>
+                  <div style={styles.textoAnalisePublicada}>
+                    {(typeof post.resposta_da_api === "string" &&
+                      post.resposta_da_api.trim()) ||
+                      "Esta publicação não possui uma análise salva."}
+                  </div>
+                </div>
+              )}
             </div>
           ))}
       </div>
@@ -1597,6 +1627,23 @@ erroPesquisa: {
     paddingTop: 10,
     borderTop: "1px solid #eee",
     flexWrap: "wrap",
+  },
+
+  analisePublicada: {
+    marginTop: 12,
+    padding: 16,
+    borderRadius: 12,
+    background: "#f7f7f8",
+    border: "1px solid #e5e5e5",
+    overflowWrap: "anywhere",
+  },
+
+  textoAnalisePublicada: {
+    whiteSpace: "pre-wrap",
+    lineHeight: 1.6,
+    fontSize: 15,
+    color: "#222",
+    marginTop: 10,
   },
 
   botaoExcluirPublicacao: {
