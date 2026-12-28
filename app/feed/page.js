@@ -1165,7 +1165,7 @@ async function reagirPost(id, tipo) {
 
                 <button
                   type="button"
-                  className="ch-action" style={styles.actionButton}
+                  className="ch-action" style={styles.botaoAnalisarIA}
                   aria-expanded={postComAnaliseAberta === String(post.id)}
                   disabled={!!excluindoPosts[String(Number(post.id))]}
                   onClick={() => setPostComAnaliseAberta((anterior) =>
@@ -1627,6 +1627,17 @@ erroPesquisa: {
     paddingTop: 10,
     borderTop: "1px solid #eee",
     flexWrap: "wrap",
+  },
+
+  botaoAnalisarIA: {
+    backgroundColor: "#111827",
+    color: "#fff",
+    border: "1px solid #111827",
+    borderRadius: 10,
+    padding: "11px 16px",
+    fontSize: 14,
+    fontWeight: "bold",
+    cursor: "pointer",
   },
 
   analisePublicada: {

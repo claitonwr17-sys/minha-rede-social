@@ -1755,7 +1755,7 @@ function cancelarImagem() {
                 <button
                   type="button"
                   className="ci-action"
-                  style={styles.button}
+                  style={styles.botaoAnalisarIA}
                   aria-expanded={analiseAberta}
                   disabled={!!excluindoImagens[String(Number(img.id))]}
                   onClick={() => setImagemComAnaliseAberta((anterior) =>
@@ -2072,6 +2072,17 @@ const styles = {
     flexWrap: "wrap",
     gap: 6,
     marginTop: 10,
+  },
+
+  botaoAnalisarIA: {
+    backgroundColor: "#111827",
+    color: "#fff",
+    border: "1px solid #111827",
+    borderRadius: 10,
+    padding: "11px 16px",
+    fontSize: 14,
+    fontWeight: "bold",
+    cursor: "pointer",
   },
 
   analisePublicada: {
