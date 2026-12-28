@@ -1700,7 +1700,7 @@ formulario.append(
     } catch (erro) {
       console.error("Erro ao publicar vídeo:", erro);
       if (prazoEsgotado) {
-        alert("O prazo de espera terminou. Clique em Publicar vídeo novamente para verificar o mesmo arquivo.");
+        alert("O prazo de espera terminou. Clique em Publicar ConClip novamente para verificar o mesmo arquivo.");
       } else if (!controller.signal.aborted) {
         alert(erro.message || "Erro ao publicar vídeo.");
       }
@@ -2274,7 +2274,7 @@ const resposta = await fetch(
           .conrad-videos .cv-menu { gap: 0 !important; }
           .conrad-videos .cv-menu-item { font-size: 16px !important; transform: none !important; }
           .conrad-videos .cv-logout { display: inline-block; border-radius: 10px; font-size: 16px !important; align-self: flex-start; }
-          .conrad-videos .cv-titulo { padding: 14px !important; font-size: 23px !important; margin-bottom: 12px !important; }
+          .conrad-videos .cv-titulo { padding: 0 !important; font-size: 23px !important; margin-bottom: 12px !important; }
           .conrad-videos .cv-card { width: 100%; box-sizing: border-box; min-width: 0; padding: 14px !important; overflow-wrap: anywhere; }
           .conrad-videos .cv-upload { display: flex !important; width: 100%; min-height: 48px; align-items: center; justify-content: center; box-sizing: border-box; font-size: 16px !important; text-align: center; }
           .conrad-videos .cv-video { max-width: 100%; height: auto; object-fit: contain; border-radius: 10px; }
@@ -2451,12 +2451,17 @@ const resposta = await fetch(
   </div>
 
   <div className="cv-feed" style={styles.feed}>
-    <div className="cv-titulo" style={styles.titulo}>
-      Feed de vídeos
-    </div>
-
           {/* PUBLICAR VÍDEO */}
           <div className="cv-card" style={styles.postCard}>
+            <h1 className="cv-titulo" style={styles.titulo}>
+              🎬 Feed de vídeos
+            </h1>
+            <h2 style={styles.tituloConClips}>ConClips</h2>
+            <p style={styles.descricaoConClips}>
+              Os ConClips são vídeos de curta duração, de até 3 minutos, para
+              compartilhar ideias, experiências, entretenimento e momentos do
+              cotidiano no Conrad IA.
+            </p>
             <div className="cv-user" style={styles.usuario}>
               <Avatar
                 foto={obterUrlFoto(
@@ -2473,13 +2478,13 @@ const resposta = await fetch(
                 </div>
 
                 <div style={styles.agora}>
-                  Publicar um novo vídeo
+                  Publicar um novo ConClip
                 </div>
               </div>
             </div>
 
             <label className="cv-upload" style={styles.botaoVideo}>
-              🎥 Escolher vídeo
+              Escolher ConClip
 
               <input
                 type="file"
@@ -2522,10 +2527,10 @@ const resposta = await fetch(
                   }
                 >
                   {enviandoVideo
-                    ? "Enviando vídeo..."
+                    ? "Enviando ConClip..."
                     : analisandoVideo
                       ? "Análise em andamento..."
-                      : "Analisar vídeo"}
+                      : "Analisar ConClip"}
                 </button>
 
                 <button
@@ -2542,9 +2547,9 @@ const resposta = await fetch(
                     ? verificandoPublicacao
                       ? "Verificando conteúdo..."
                       : enviandoVideo
-                        ? "Enviando vídeo..."
-                        : "Publicando vídeo..."
-                    : "Publicar vídeo"}
+                        ? "Enviando ConClip..."
+                        : "Publicando ConClip..."
+                    : "Publicar ConClip"}
                 </button>
 
                 <button
@@ -2596,12 +2601,12 @@ const resposta = await fetch(
          {/* VÍDEOS PUBLICADOS */}
 <div style={styles.secaoPublicacoes}>
   <div className="cv-publications-title" style={styles.tituloPublicacoes}>
-    <span>Vídeos publicados</span>
+    <span>ConClips publicados</span>
   </div>
 
             {carregandoVideos && (
               <p style={styles.mensagem}>
-                Carregando vídeos...
+                Carregando ConClips...
               </p>
             )}
 
@@ -2624,7 +2629,7 @@ const resposta = await fetch(
               videos.length === 0 && (
                 <div className="cv-card" style={styles.postCard}>
                   <p style={styles.mensagem}>
-                    Ainda não há vídeos publicados.
+                    Ainda não há ConClips publicados.
                   </p>
                 </div>
               )}
@@ -3034,13 +3039,25 @@ const styles = {
   },
 
   titulo: {
-    backgroundColor: "white",
-    padding: 25,
-    borderRadius: 20,
+    marginTop: 0,
+    marginBottom: 18,
     fontSize: 30,
     fontWeight: "bold",
     color: "#222",
-    marginBottom: 20,
+  },
+
+  tituloConClips: {
+    margin: "0 0 12px",
+    fontSize: 22,
+    fontWeight: 600,
+    color: "#222",
+  },
+
+  descricaoConClips: {
+    margin: "0 0 20px",
+    fontSize: 16,
+    lineHeight: 1.6,
+    color: "#666",
   },
 
   postCard: {
@@ -3090,7 +3107,12 @@ const styles = {
   },
 
   botaoVideo: {
-    display: "inline-block",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    textAlign: "center",
+    boxSizing: "border-box",
+    width: "100%",
     backgroundColor: "#000",
     color: "white",
     padding: "14px 25px",
