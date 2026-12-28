@@ -478,6 +478,7 @@ export default function Imagens() {
   }, []);
 
   const [imagens, setImagens] = useState([]);
+  const [imagemComAnaliseAberta, setImagemComAnaliseAberta] = useState(null);
   const [excluindoImagens, setExcluindoImagens] = useState({});
   const exclusoesEmAndamentoRef = useRef(new Set());
   const [novoComentario, setNovoComentario] = useState("");
@@ -950,6 +951,9 @@ async function comentar(post) {
       );
       setPostSelecionado((anterior) =>
         Number(anterior?.id) === postId ? null : anterior
+      );
+      setImagemComAnaliseAberta((anterior) =>
+        anterior === chave ? null : anterior
       );
     } catch (erro) {
       console.error("Erro ao excluir imagem:", erro);
@@ -1668,6 +1672,13 @@ function cancelarImagem() {
         {/* FEED DE IMAGENS PUBLICADAS */}
         {imagens.map((img, index) => {
           const autor = obterAutorImagem(img);
+          const chaveAnalise = String(img.id);
+          const analiseAberta = imagemComAnaliseAberta === chaveAnalise;
+          const textoSalvo = img.resposta_completa?.texto ??
+            img["resposta_completa.texto"];
+          const analiseSalva = typeof textoSalvo === "string"
+            ? textoSalvo.trim()
+            : "";
 
           return (
             <div
@@ -1741,6 +1752,19 @@ function cancelarImagem() {
                   💬 {img.comentarios?.length || 0}
                 </button>
 
+                <button
+                  type="button"
+                  className="ci-action"
+                  style={styles.button}
+                  aria-expanded={analiseAberta}
+                  disabled={!!excluindoImagens[String(Number(img.id))]}
+                  onClick={() => setImagemComAnaliseAberta((anterior) =>
+                    anterior === chaveAnalise ? null : chaveAnalise
+                  )}
+                >
+                  {analiseAberta ? "Ocultar análise" : "Analisar imagem"}
+                </button>
+
                 {podeExcluirImagem(img) && (
                   <button
                     type="button"
@@ -1755,6 +1779,16 @@ function cancelarImagem() {
                   </button>
                 )}
               </div>
+
+              {/* ANÁLISE JÁ SALVA DA IMAGEM PUBLICADA */}
+              {analiseAberta && (
+                <div className="ci-ai" style={styles.analisePublicada}>
+                  <strong>Interpretação do Conrad IA</strong>
+                  <div style={styles.textoAnalisePublicada}>
+                    {analiseSalva || "Esta publicação não possui uma análise salva."}
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}
@@ -2037,6 +2071,23 @@ const styles = {
     justifyContent: "space-around",
     flexWrap: "wrap",
     gap: 6,
+    marginTop: 10,
+  },
+
+  analisePublicada: {
+    marginTop: 12,
+    padding: 16,
+    borderRadius: 12,
+    background: "#f7f7f8",
+    border: "1px solid #e5e5e5",
+    overflowWrap: "anywhere",
+  },
+
+  textoAnalisePublicada: {
+    whiteSpace: "pre-wrap",
+    lineHeight: 1.6,
+    fontSize: 15,
+    color: "#222",
     marginTop: 10,
   },
 
